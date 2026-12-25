@@ -300,11 +300,11 @@ export function renderSpatialTelemetry(
       handLandmarks,
       HandLandmarker.HAND_CONNECTIONS,
       toScreen,
-      'rgba(246, 201, 103, 0.65)',
+      waveguide ? 'rgba(92, 255, 157, 0.85)' : 'rgba(246, 201, 103, 0.72)',
       1.6,
     );
 
-    ctx.fillStyle = '#fff3d1';
+    ctx.fillStyle = waveguide ? '#d8ffe4' : '#fff3d1';
     for (let i = 0; i < handLandmarks.length; i += 1) {
       const [hx, hy] = toScreen(handLandmarks[i]);
       ctx.beginPath();
@@ -315,7 +315,7 @@ export function renderSpatialTelemetry(
     // Palm hold-to-capture charge ring
     if (palmCharge > 0.02 && handLandmarks[9]) {
       const [px, py] = toScreen(handLandmarks[9]);
-      ctx.strokeStyle = 'rgba(92, 225, 255, 0.9)';
+      ctx.strokeStyle = waveguide ? '#5cff9d' : 'rgba(92, 225, 255, 0.92)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(px, py, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, palmCharge));

@@ -152,6 +152,7 @@ export function App() {
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [handEnabled, setHandEnabled] = useState(false);
   const [handStatus, setHandStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [handHint, setHandHint] = useState<string | null>(null);
 
   const [viewport, setViewport] = useState(() => ({
     width: window.innerWidth,
@@ -175,10 +176,17 @@ export function App() {
   const mirroredRef = useRef<boolean>(mirrored);
   const hudTopRef = useRef<number>(window.innerHeight - 208);
   const lastLandmarkerTimeRef = useRef<number>(0);
+  const lastLandmarkerTsRef = useRef<number>(0);
+  const lastFaceDetectRef = useRef<number>(0);
+  const lastFaceTsRef = useRef<number>(0);
+  const handEnabledRef = useRef<boolean>(handEnabled);
+  const busySensorRef = useRef<number>(0);
   const lastOpticsEmitRef = useRef<number>(0);
   const lastHistorySaveRef = useRef<number>(0);
   const opticsTrackerRef = useRef<LiveOpticsTracker>(new LiveOpticsTracker());
   const lastHandTimeRef = useRef<number>(0);
+  const lastHandTsRef = useRef<number>(0);
+  handEnabledRef.current = handEnabled;
   const lastPinchRef = useRef<number>(0);
   const palmStartRef = useRef<number>(0);
   const latestFaceLmRef = useRef<Parameters<typeof renderSpatialTelemetry>[1]['faceLandmarks']>(null);
@@ -430,13 +438,22 @@ export function App() {
             fpsCounterRef.current = { frames: 0, start: now };
           }
 
-          if (video && video.readyState >= 2 && video.currentTime !== lastVideoTimeRef.current) {
+          const minFaceInterval = handEnabledRef.current ? 85 : 32;
+          if (
+            video &&
+            video.readyState >= 2 &&
+            video.currentTime !== lastVideoTimeRef.current &&
+            now - lastFaceDetectRef.current >= minFaceInterval
+          ) {
             lastVideoTimeRef.current = video.currentTime;
+            lastFaceDetectRef.current = now;
+            const ts = Math.max(lastFaceTsRef.current + 1, Math.round(performance.now()));
+            lastFaceTsRef.current = ts;
             try {
               const rawFaces = detectFaces(
                 detector,
                 video,
-                performance.now(),
+                ts,
                 window.innerWidth,
                 window.innerHeight,
                 mirroredRef.current,
@@ -510,11 +527,21 @@ export function App() {
         const loop = (now: number) => {
           if (cancelled) return;
           const video = videoRef.current;
-          const minInterval = meshEnabled ? 62 : 130; // ~16 FPS for 3D mesh, ~8 FPS for optics/buffs
-          if (video && video.readyState >= 2 && now - lastLandmarkerTimeRef.current >= minInterval) {
+          const minInterval = handEnabledRef.current
+            ? meshEnabled ? 96 : 160
+            : meshEnabled ? 62 : 130;
+          if (
+            video &&
+            video.readyState >= 2 &&
+            now - lastLandmarkerTimeRef.current >= minInterval &&
+            now - busySensorRef.current >= 16
+          ) {
             lastLandmarkerTimeRef.current = now;
+            busySensorRef.current = now;
+            const ts = Math.max(lastLandmarkerTsRef.current + 1, Math.round(performance.now()));
+            lastLandmarkerTsRef.current = ts;
             try {
-              const frame = detectFaceLandmarkerFrame(landmarker, video, now, mirroredRef.current);
+              const frame = detectFaceLandmarkerFrame(landmarker, video, ts, mirroredRef.current);
               if (frame) {
                 latestFaceLmRef.current = meshEnabled ? frame.landmarks : null;
                 latestPoseRef.current = meshEnabled ? frame.pose : null;
@@ -745,6 +772,10 @@ export function App() {
       const curIdx = faces.findIndex((f) => f.slotId === activeSlotId);
       const next = faces[(curIdx + 1) % faces.length];
       handleSelectFace(next.slotId);
+    } else if (stageMode === 'camera') {
+      // Preserve real bound profiles instead of overwriting with a random roll!
+      setOpticsMode((m) => !m);
+      playLockOnSfx(sfxEnabled);
     } else {
       handleReroll();
     }
@@ -910,10 +941,11 @@ export function App() {
     return stop;
   }, [voiceCoachActive, locale, showToast]);
 
-  // Opt-in Hand-Gesture Control (Pinch = switch/scan, Open Palm hold 650ms = capture PNG)
+  // Opt-in Hand-Gesture Control (runs CPU delegate alongside GPU Face tracking so WebGL never stalls)
   useEffect(() => {
     if (stageMode !== 'camera' || !handEnabled) {
       setHandStatus('idle');
+      setHandHint(null);
       latestHandLmRef.current = null;
       latestPalmChargeRef.current = 0;
       palmStartRef.current = 0;
@@ -922,26 +954,40 @@ export function App() {
 
     let cancelled = false;
     let rafId = 0;
+    let consecutiveErrors = 0;
     lastHandTimeRef.current = 0;
     setHandStatus('loading');
+    setHandHint('…');
 
-    getHandLandmarker()
+    getHandLandmarker('CPU')
       .then((handLm) => {
         if (cancelled) return;
         setHandStatus('ready');
+        setHandHint(null);
 
         const loop = (now: number) => {
           if (cancelled) return;
           const video = videoRef.current;
-          if (video && video.readyState >= 2 && now - lastHandTimeRef.current >= 95) {
+          // Time-slice away from FaceLandmarker frames so main thread stays responsive.
+          if (
+            video &&
+            video.readyState >= 2 &&
+            now - lastHandTimeRef.current >= 95 &&
+            now - busySensorRef.current >= 16
+          ) {
             lastHandTimeRef.current = now;
+            busySensorRef.current = now;
+            const ts = Math.max(lastHandTsRef.current + 1, Math.round(performance.now()));
+            lastHandTsRef.current = ts;
             try {
-              const detected = detectHandGesture(handLm, video, now);
+              const detected = detectHandGesture(handLm, video, ts);
+              consecutiveErrors = 0;
               if (detected) {
                 latestHandLmRef.current = detected.landmarks;
                 if (detected.gesture === 'pinch') {
                   palmStartRef.current = 0;
                   latestPalmChargeRef.current = 0;
+                  setHandHint('🤏');
                   if (now - lastPinchRef.current > 1100) {
                     lastPinchRef.current = now;
                     actionsRef.current.next();
@@ -949,24 +995,33 @@ export function App() {
                 } else if (detected.gesture === 'palm') {
                   if (!palmStartRef.current) palmStartRef.current = now;
                   const elapsed = now - palmStartRef.current;
-                  latestPalmChargeRef.current = Math.min(1, elapsed / 680);
+                  const charge = Math.min(1, elapsed / 680);
+                  latestPalmChargeRef.current = charge;
+                  setHandHint(`✋${Math.round(charge * 100)}%`);
                   if (elapsed >= 680) {
                     palmStartRef.current = 0;
                     latestPalmChargeRef.current = 0;
+                    setHandHint(null);
                     setHandEnabled(false);
                     actionsRef.current.capture();
                   }
                 } else {
                   palmStartRef.current = 0;
                   latestPalmChargeRef.current = 0;
+                  setHandHint('ON');
                 }
               } else {
                 latestHandLmRef.current = null;
                 palmStartRef.current = 0;
                 latestPalmChargeRef.current = 0;
+                setHandHint(null);
               }
             } catch {
-              // Skip transient errors.
+              consecutiveErrors += 1;
+              if (consecutiveErrors >= 5) {
+                setHandStatus('error');
+                setHandHint('ERR');
+              }
             }
           }
           rafId = requestAnimationFrame(loop);
@@ -976,6 +1031,7 @@ export function App() {
       .catch(() => {
         if (!cancelled) {
           setHandStatus('error');
+          setHandHint('ERR');
           latestHandLmRef.current = null;
         }
       });
@@ -1288,10 +1344,18 @@ export function App() {
           >
             <Hand size={12} />
             <span className="pill-label-full">
-              {handEnabled && handStatus === 'loading' ? text.handLoading : text.handBtn}
+              {handEnabled && handStatus === 'loading'
+                ? text.handLoading
+                : handEnabled && handHint
+                  ? `${text.handBtn} · ${handHint}`
+                  : text.handBtn}
             </span>
             <span className="pill-label-short">
-              {handEnabled && handStatus === 'loading' ? '…' : text.pillShort.hand}
+              {handEnabled && handStatus === 'loading'
+                ? '…'
+                : handEnabled && handHint
+                  ? handHint
+                  : text.pillShort.hand}
             </span>
           </button>
           <button

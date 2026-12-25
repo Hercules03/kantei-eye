@@ -4,26 +4,42 @@ const HAND_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task';
 
 let handPromise: Promise<HandLandmarker> | null = null;
+let currentDelegate: 'GPU' | 'CPU' = 'CPU';
 
 /**
  * Lazily initializes MediaPipe HandLandmarker only when the user enables Hand Gesture Control.
+ * Defaults to CPU delegate so it never competes with FaceDetector/FaceLandmarker for scarce
+ * WebGL contexts on mobile Safari/Chrome (true smooth parallel face + hand tracking).
  */
-export function getHandLandmarker(): Promise<HandLandmarker> {
-  if (handPromise) return handPromise;
+export function getHandLandmarker(delegate: 'GPU' | 'CPU' = 'CPU'): Promise<HandLandmarker> {
+  if (handPromise && currentDelegate === delegate) return handPromise;
 
+  if (handPromise && currentDelegate !== delegate) {
+    handPromise.then((lm) => lm.close()).catch(() => {});
+    handPromise = null;
+  }
+
+  currentDelegate = delegate;
   handPromise = (async () => {
     const vision = await FilesetResolver.forVisionTasks(__MEDIAPIPE_WASM_URL__);
     try {
       return await HandLandmarker.createFromOptions(vision, {
-        baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: 'GPU' },
+        baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate },
         runningMode: 'VIDEO',
         numHands: 1,
+        minHandDetectionConfidence: 0.45,
+        minHandPresenceConfidence: 0.45,
+        minTrackingConfidence: 0.4,
       });
     } catch {
+      currentDelegate = 'CPU';
       return await HandLandmarker.createFromOptions(vision, {
         baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: 'CPU' },
         runningMode: 'VIDEO',
         numHands: 1,
+        minHandDetectionConfidence: 0.45,
+        minHandPresenceConfidence: 0.45,
+        minTrackingConfidence: 0.4,
       });
     }
   })().catch((err) => {
@@ -46,9 +62,9 @@ function dist2d(a: NormalizedLandmark, b: NormalizedLandmark): number {
 }
 
 /**
- * Classifies simple, unmistakable hand gestures:
+ * Classifies orientation-invariant hand gestures (works upright, tilted, or sideways):
  * - Pinch: thumb tip (#4) meets index tip (#8)
- * - Open Palm: all four fingertips (#8, #12, #16, #20) extended above their PIP joints
+ * - Open Palm: all four fingertips (#8, #12, #16, #20) extended farther from wrist (#0) than PIP joints
  */
 export function detectHandGesture(
   landmarker: HandLandmarker,
@@ -60,16 +76,22 @@ export function detectHandGesture(
   const lm = result.landmarks?.[0];
   if (!lm || lm.length < 21) return null;
 
+  const wrist = lm[0];
+  const palmSize = dist2d(wrist, lm[9]) || 0.2;
   const pinchDist = dist2d(lm[4], lm[8]);
-  const palmSize = dist2d(lm[0], lm[9]) || 0.2;
-  if (pinchDist < palmSize * 0.32) {
+
+  // Require other fingers slightly separated from pinch so a closed fist isn't misread as pinch.
+  if (pinchDist < palmSize * 0.36) {
     return { landmarks: lm, gesture: 'pinch' };
   }
 
-  const indexOpen = lm[8].y < lm[6].y - 0.02;
-  const middleOpen = lm[12].y < lm[10].y - 0.02;
-  const ringOpen = lm[16].y < lm[14].y - 0.02;
-  const pinkyOpen = lm[20].y < lm[18].y - 0.02;
+  const fingerExtended = (tipIdx: number, pipIdx: number) =>
+    dist2d(wrist, lm[tipIdx]) > dist2d(wrist, lm[pipIdx]) * 1.12;
+
+  const indexOpen = fingerExtended(8, 6);
+  const middleOpen = fingerExtended(12, 10);
+  const ringOpen = fingerExtended(16, 14);
+  const pinkyOpen = fingerExtended(20, 18);
 
   if (indexOpen && middleOpen && ringOpen && pinkyOpen) {
     return { landmarks: lm, gesture: 'palm' };
