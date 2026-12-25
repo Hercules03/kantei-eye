@@ -1,0 +1,30 @@
+{
+  "name": "鑑定眼 Appraisal Eye",
+  "short_name": "鑑定眼",
+  "description": "Anime-inspired deep-blue hologram Appraisal Eye web app with live face tracking, CV/GitHub parsing, and PNG card export.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#041024",
+  "theme_color": "#041024",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

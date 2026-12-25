@@ -1,28 +1,49 @@
-import { useState } from 'react';
-import { X, Copy, Check, Upload, FileText, Github, FileJson2, Loader2 } from 'lucide-react';
-import { fetchGitHubProfile, parseTextToProfile } from '../data/profileParser';
+import { useRef, useState } from 'react';
+import {
+  X,
+  Copy,
+  Check,
+  Upload,
+  FileText,
+  Github,
+  FileJson2,
+  Loader2,
+  Briefcase,
+  ImagePlus,
+} from 'lucide-react';
+import { fetchGitHubProfile, parseJdMatchProfile, parseTextToProfile } from '../data/profileParser';
 import { parseProfileJson } from '../data/providers';
 import type { AppraisalProfile } from '../data/types';
 import { UI_TEXT, type Locale } from '../i18n/locale';
 
-type ImportTab = 'text' | 'github' | 'json';
+type ImportTab = 'text' | 'github' | 'jd' | 'photo' | 'json';
 
 interface ImportModalProps {
   currentProfile: AppraisalProfile;
   locale: Locale;
   onClose: () => void;
   onApply: (profile: AppraisalProfile) => void;
+  onPickPhoto: (file: File) => void;
 }
 
-export function ImportModal({ currentProfile, locale, onClose, onApply }: ImportModalProps) {
+export function ImportModal({
+  currentProfile,
+  locale,
+  onClose,
+  onApply,
+  onPickPhoto,
+}: ImportModalProps) {
   const [tab, setTab] = useState<ImportTab>('text');
   const [bioName, setBioName] = useState('');
   const [bioText, setBioText] = useState('');
   const [ghInput, setGhInput] = useState('');
   const [ghLoading, setGhLoading] = useState(false);
+  const [jdText, setJdText] = useState('');
+  const [jdCvText, setJdCvText] = useState('');
   const [jsonText, setJsonText] = useState(() => JSON.stringify(currentProfile, null, 2));
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
   const ui = UI_TEXT[locale];
 
   const switchTab = (next: ImportTab) => {
@@ -32,6 +53,16 @@ export function ImportModal({ currentProfile, locale, onClose, onApply }: Import
 
   const handleParseText = () => {
     const result = parseTextToProfile(bioText, bioName, locale);
+    if (result.error || !result.profile) {
+      setError(result.error ?? ui.importInvalidFallback);
+      return;
+    }
+    setError(null);
+    onApply(result.profile);
+  };
+
+  const handleParseJd = () => {
+    const result = parseJdMatchProfile(jdText, jdCvText, bioName, locale);
     if (result.error || !result.profile) {
       setError(result.error ?? ui.importInvalidFallback);
       return;
@@ -85,7 +116,7 @@ export function ImportModal({ currentProfile, locale, onClose, onApply }: Import
           </button>
         </div>
 
-        <div className="tab-row" role="tablist" aria-label={ui.importEyebrow}>
+        <div className="tab-row tab-row--scroll" role="tablist" aria-label={ui.importEyebrow}>
           <button
             type="button"
             role="tab"
@@ -93,7 +124,7 @@ export function ImportModal({ currentProfile, locale, onClose, onApply }: Import
             className={`tab-btn ${tab === 'text' ? 'is-active' : ''}`}
             onClick={() => switchTab('text')}
           >
-            <FileText size={14} />
+            <FileText size={13} />
             <span>{ui.importTabText}</span>
           </button>
           <button
@@ -103,8 +134,28 @@ export function ImportModal({ currentProfile, locale, onClose, onApply }: Import
             className={`tab-btn ${tab === 'github' ? 'is-active' : ''}`}
             onClick={() => switchTab('github')}
           >
-            <Github size={14} />
+            <Github size={13} />
             <span>{ui.importTabGithub}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'jd'}
+            className={`tab-btn ${tab === 'jd' ? 'is-active' : ''}`}
+            onClick={() => switchTab('jd')}
+          >
+            <Briefcase size={13} />
+            <span>{ui.importTabJd}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'photo'}
+            className={`tab-btn ${tab === 'photo' ? 'is-active' : ''}`}
+            onClick={() => switchTab('photo')}
+          >
+            <ImagePlus size={13} />
+            <span>{ui.importTabPhoto}</span>
           </button>
           <button
             type="button"
@@ -113,7 +164,7 @@ export function ImportModal({ currentProfile, locale, onClose, onApply }: Import
             className={`tab-btn ${tab === 'json' ? 'is-active' : ''}`}
             onClick={() => switchTab('json')}
           >
-            <FileJson2 size={14} />
+            <FileJson2 size={13} />
             <span>{ui.importTabJson}</span>
           </button>
         </div>
@@ -193,6 +244,91 @@ export function ImportModal({ currentProfile, locale, onClose, onApply }: Import
                 </button>
               </div>
             </form>
+          )}
+
+          {tab === 'jd' && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleParseJd();
+              }}
+            >
+              <label className="field-label" htmlFor="jd-name-input">
+                {ui.importTextNameLabel}
+              </label>
+              <input
+                id="jd-name-input"
+                type="text"
+                className="text-input"
+                placeholder={ui.importTextNamePlaceholder}
+                value={bioName}
+                onChange={(e) => setBioName(e.target.value)}
+                maxLength={28}
+                autoComplete="off"
+              />
+              <label className="field-label field-label--spaced" htmlFor="jd-textarea">
+                {ui.jdLabel}
+              </label>
+              <textarea
+                id="jd-textarea"
+                className="bio-textarea bio-textarea--short"
+                value={jdText}
+                onChange={(e) => {
+                  setJdText(e.target.value);
+                  if (error) setError(null);
+                }}
+                placeholder={ui.jdPlaceholder}
+              />
+              <label className="field-label field-label--spaced" htmlFor="jd-cv-textarea">
+                {ui.jdCvLabel}
+              </label>
+              <textarea
+                id="jd-cv-textarea"
+                className="bio-textarea bio-textarea--short"
+                value={jdCvText}
+                onChange={(e) => {
+                  setJdCvText(e.target.value);
+                  if (error) setError(null);
+                }}
+                placeholder={ui.importTextPlaceholder}
+              />
+              {error && <p className="form-error">{error}</p>}
+              <div className="modal-actions">
+                <button type="submit" className="btn-primary">
+                  <Briefcase size={15} />
+                  {ui.jdBtn}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {tab === 'photo' && (
+            <div className="photo-pick-panel">
+              <p className="field-label">{ui.photoLabel}</p>
+              <p className="field-hint">{ui.photoHint}</p>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    onPickPhoto(file);
+                    onClose();
+                  }
+                  e.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                className="btn-primary btn-lg"
+                onClick={() => fileRef.current?.click()}
+              >
+                <ImagePlus size={18} />
+                {ui.photoPickBtn}
+              </button>
+            </div>
           )}
 
           {tab === 'json' && (

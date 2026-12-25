@@ -5,6 +5,7 @@ import {
   FlipHorizontal2,
   FileJson2,
   Globe,
+  ImagePlus,
   ListChecks,
   Sparkles,
   SwitchCamera,
@@ -16,13 +17,15 @@ import {
 import { CaptureModal } from './components/CaptureModal';
 import { FaceOverlay } from './components/FaceOverlay';
 import { ImportModal } from './components/ImportModal';
-import { PresetModal } from './components/PresetModal';
 import { QuizModal } from './components/QuizModal';
+import { RosterModal } from './components/RosterModal';
 import {
+  getOverallRank,
   getPresetProfiles,
   localizeProfile,
   rollRandomProfile,
 } from './data/providers';
+import { loadRoster, saveRoster, upsertRetainer } from './data/roster';
 import type { AppraisalProfile } from './data/types';
 import {
   getInitialLocale,
@@ -33,14 +36,16 @@ import {
 import { renderAppraisalCardPng } from './lib/exportCard';
 import {
   detectFaces,
+  detectFacesInImage,
   getFaceDetector,
   reconcileTrackedFaces,
   type TrackedFace,
 } from './lib/faceTracker';
+import { clearSharedHash, readSharedProfileFromHash } from './lib/shareLink';
 import { playCaptureSfx, playLockOnSfx, playRerollSfx } from './lib/soundFx';
 
-type StageMode = 'idle' | 'demo' | 'camera';
-type ActiveModal = 'none' | 'presets' | 'quiz' | 'import' | 'capture';
+type StageMode = 'idle' | 'demo' | 'camera' | 'photo';
+type ActiveModal = 'none' | 'roster' | 'quiz' | 'import' | 'capture';
 const SFX_STORAGE_KEY = 'kantei-eye-sfx';
 
 function getInitialSfx(): boolean {
@@ -49,6 +54,17 @@ function getInitialSfx(): boolean {
     return window.localStorage.getItem(SFX_STORAGE_KEY) !== '0';
   } catch {
     return true;
+  }
+}
+
+function triggerRarityHaptic(profile: AppraisalProfile): void {
+  if (typeof navigator === 'undefined' || !navigator.vibrate) return;
+  try {
+    const rank = getOverallRank(profile);
+    if (rank === 'S') navigator.vibrate([24, 30, 42]);
+    else if (rank === 'A') navigator.vibrate(18);
+  } catch {
+    // Ignore unsupported vibration errors.
   }
 }
 
@@ -61,11 +77,15 @@ export function App() {
   const [mirrored, setMirrored] = useState(true);
   const [profile, setProfile] = useState<AppraisalProfile>(() => getPresetProfiles(getInitialLocale())[0]);
   const [scanKey, setScanKey] = useState<string>(() => getPresetProfiles(getInitialLocale())[0].id);
+  const [roster, setRoster] = useState<AppraisalProfile[]>(() => loadRoster());
   const [activeModal, setActiveModal] = useState<ActiveModal>('none');
   const [captureBlob, setCaptureBlob] = useState<Blob | null>(null);
   const [captureLoading, setCaptureLoading] = useState(false);
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoLoading, setPhotoLoading] = useState(false);
   const [trackerStatus, setTrackerStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [viewport, setViewport] = useState(() => ({
     width: window.innerWidth,
@@ -75,6 +95,8 @@ export function App() {
   const [activeSlotId, setActiveSlotId] = useState<number | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const photoRef = useRef<HTMLImageElement | null>(null);
+  const entryFileRef = useRef<HTMLInputElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const trackedFacesRef = useRef<TrackedFace[]>([]);
   const nextSlotIdRef = useRef<number>(1);
@@ -82,9 +104,27 @@ export function App() {
   const lastVideoTimeRef = useRef<number>(-1);
   const missedFramesRef = useRef<number>(0);
   const mirroredRef = useRef<boolean>(mirrored);
+  const toastTimerRef = useRef<number | null>(null);
   mirroredRef.current = mirrored;
 
-  // Keep <html lang>, document title, and localStorage synced with active locale.
+  const showToast = useCallback((msg: string) => {
+    setToast(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2600);
+  }, []);
+
+  // Open shared #card=... profile automatically if launched from a QR / share link.
+  useEffect(() => {
+    const shared = readSharedProfileFromHash(getInitialLocale());
+    if (shared) {
+      setProfile(shared);
+      setScanKey(`${shared.id}-shared`);
+      setStageMode('demo');
+      clearSharedHash();
+      showToast(UI_TEXT[getInitialLocale()].sharedToast);
+    }
+  }, [showToast]);
+
   useEffect(() => {
     document.documentElement.lang = text.htmlLang;
     document.title = text.docTitle;
@@ -103,6 +143,16 @@ export function App() {
     }
   }, [sfxEnabled]);
 
+  useEffect(() => {
+    saveRoster(roster);
+  }, [roster]);
+
+  useEffect(() => {
+    return () => {
+      if (photoUrl) URL.revokeObjectURL(photoUrl);
+    };
+  }, [photoUrl]);
+
   const handleToggleLocale = () => {
     const nextLocale: Locale = locale === 'zh' ? 'ja' : 'zh';
     setLocale(nextLocale);
@@ -113,7 +163,6 @@ export function App() {
     setProfile((current) => localizeProfile(current, nextLocale));
   };
 
-  // Track viewport size cleanly across rotation & mobile URL bar collapse.
   useEffect(() => {
     const updateSize = () => {
       setViewport({ width: window.innerWidth, height: window.innerHeight });
@@ -150,6 +199,7 @@ export function App() {
       }
 
       stopCamera();
+      setPhotoUrl(null);
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
@@ -179,12 +229,10 @@ export function App() {
     [locale, stopCamera],
   );
 
-  // Clean up tracks on unmount.
   useEffect(() => {
     return () => stopCamera();
   }, [stopCamera]);
 
-  // Ensure <video> attaches stream when transitioning from idle/demo to camera.
   useEffect(() => {
     if (stageMode === 'camera' && videoRef.current && streamRef.current) {
       if (videoRef.current.srcObject !== streamRef.current) {
@@ -278,11 +326,9 @@ export function App() {
 
     slotProfilesRef.current.clear();
     const presets = getPresetProfiles(locale);
-    slotProfilesRef.current.set(1, presets[0]);
+    slotProfilesRef.current.set(1, profile.source === 'json' || profile.source === 'text' || profile.source === 'github' || profile.source === 'jd' ? profile : presets[0]);
     slotProfilesRef.current.set(2, presets[1]);
     setActiveSlotId(1);
-    setProfile(presets[0]);
-    setScanKey(`${presets[0].id}-demo`);
 
     let rafId = 0;
     const start = performance.now();
@@ -350,6 +396,48 @@ export function App() {
     };
   }, [stageMode]);
 
+  const handlePickPhoto = useCallback(
+    (file: File) => {
+      stopCamera();
+      setCameraError(null);
+      const nextUrl = URL.createObjectURL(file);
+      setPhotoUrl(nextUrl);
+      setPhotoLoading(true);
+      setStageMode('photo');
+    },
+    [stopCamera],
+  );
+
+  const handlePhotoLoaded = useCallback(async () => {
+    const img = photoRef.current;
+    if (!img) return;
+    setPhotoLoading(true);
+    try {
+      const detected = await detectFacesInImage(img, window.innerWidth, window.innerHeight);
+      setFaces(detected);
+      if (detected.length > 0) {
+        const presets = getPresetProfiles(locale);
+        detected.forEach((f, idx) => {
+          slotProfilesRef.current.set(
+            f.slotId,
+            idx < presets.length ? presets[idx] : rollRandomProfile(locale),
+          );
+        });
+        setActiveSlotId(detected[0].slotId);
+        const first = slotProfilesRef.current.get(detected[0].slotId)!;
+        setProfile(first);
+        setScanKey(`${first.id}-photo-${Date.now()}`);
+        playLockOnSfx(sfxEnabled);
+      } else {
+        showToast(UI_TEXT[locale].photoNoFaces);
+      }
+    } catch {
+      showToast(UI_TEXT[locale].photoNoFaces);
+    } finally {
+      setPhotoLoading(false);
+    }
+  }, [locale, sfxEnabled, showToast]);
+
   const applyProfile = (next: AppraisalProfile, sfxType: 'lock' | 'reroll' | 'none' = 'lock') => {
     if (activeSlotId !== null) {
       slotProfilesRef.current.set(activeSlotId, next);
@@ -358,6 +446,7 @@ export function App() {
     setScanKey(`${next.id}-${Date.now()}`);
     if (sfxType === 'reroll') playRerollSfx(sfxEnabled);
     if (sfxType === 'lock') playLockOnSfx(sfxEnabled);
+    triggerRarityHaptic(next);
   };
 
   const handleSelectFace = (slotId: number) => {
@@ -372,7 +461,20 @@ export function App() {
     setProfile(slotProfile);
     setScanKey(`${slotProfile.id}-slot${slotId}-${Date.now()}`);
     playLockOnSfx(sfxEnabled);
+    triggerRarityHaptic(slotProfile);
   };
+
+  const handleSaveRetainer = () => {
+    setRoster((prev) => upsertRetainer(prev, profile));
+    playLockOnSfx(sfxEnabled);
+    showToast(text.savedToast);
+  };
+
+  const handleDeleteRetainer = (id: string) => {
+    setRoster((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const isCurrentSaved = roster.some((item) => item.id === profile.id || item.name === profile.name);
 
   const handleReroll = () => {
     applyProfile(rollRandomProfile(locale), 'reroll');
@@ -388,6 +490,7 @@ export function App() {
 
   const handleEnterDemo = () => {
     stopCamera();
+    setPhotoUrl(null);
     setCameraError(null);
     setStageMode('demo');
   };
@@ -405,6 +508,7 @@ export function App() {
         profile,
         locale,
         video: stageMode === 'camera' ? videoRef.current : null,
+        photo: stageMode === 'photo' ? photoRef.current : null,
         mirrored: mirroredRef.current,
         faceBox: activeFace,
         viewport,
@@ -419,6 +523,18 @@ export function App() {
 
   return (
     <main className="app-shell">
+      <input
+        ref={entryFileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handlePickPhoto(file);
+          e.target.value = '';
+        }}
+      />
+
       {/* Camera Video Layer */}
       <video
         ref={videoRef}
@@ -428,8 +544,19 @@ export function App() {
         autoPlay
       />
 
+      {/* Static Uploaded Photo Layer */}
+      {stageMode === 'photo' && photoUrl && (
+        <img
+          ref={photoRef}
+          src={photoUrl}
+          alt="Uploaded appraisal photo"
+          className="photo-stage-img"
+          onLoad={() => void handlePhotoLoaded()}
+        />
+      )}
+
       {/* Deep-blue Holographic Backdrop (Idle & Demo) */}
-      {stageMode !== 'camera' && (
+      {(stageMode === 'idle' || stageMode === 'demo') && (
         <div className="holo-backdrop" aria-hidden="true">
           <div className="holo-grid" />
           <div className="holo-glow" />
@@ -452,7 +579,6 @@ export function App() {
         </div>
       )}
 
-      {/* Subtle global CRT / scan sheen */}
       <div className="stage-vignette" aria-hidden="true" />
 
       {/* Slim Top Bar */}
@@ -522,6 +648,25 @@ export function App() {
               </button>
             </>
           )}
+          {stageMode === 'photo' && (
+            <>
+              <button
+                type="button"
+                className="top-btn top-btn--text"
+                onClick={() => entryFileRef.current?.click()}
+              >
+                {text.photoExitBtn}
+              </button>
+              <button
+                type="button"
+                className="top-btn top-btn--primary"
+                onClick={() => void startCamera(facingMode)}
+              >
+                <Camera size={15} />
+                {text.openCameraBtn}
+              </button>
+            </>
+          )}
           {stageMode === 'demo' && (
             <button
               type="button"
@@ -534,6 +679,21 @@ export function App() {
           )}
         </div>
       </header>
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="toast-pill" role="status">
+          {toast}
+        </div>
+      )}
+
+      {/* Photo Loading Pill */}
+      {stageMode === 'photo' && photoLoading && (
+        <div className="searching-pill">
+          <span className="searching-dot" aria-hidden="true" />
+          {text.photoLoading}
+        </div>
+      )}
 
       {/* Idle Entry Stage */}
       {stageMode === 'idle' && (
@@ -558,13 +718,21 @@ export function App() {
                 <Sparkles size={17} />
                 {text.entryDemoBtn}
               </button>
+              <button
+                type="button"
+                className="btn-ghost btn-lg"
+                onClick={() => entryFileRef.current?.click()}
+              >
+                <ImagePlus size={17} />
+                {text.entryPhotoBtn}
+              </button>
             </div>
             <p className="entry-note">{text.entryNote}</p>
           </div>
         </section>
       )}
 
-      {/* Active Overlay (Camera or Demo) */}
+      {/* Active Overlay (Camera, Demo, or Photo) */}
       {stageMode !== 'idle' && (
         <>
           <FaceOverlay
@@ -577,9 +745,10 @@ export function App() {
             scanKey={scanKey}
             isDemo={stageMode === 'demo'}
             isSearchingFace={stageMode === 'camera' && trackerStatus === 'ready'}
+            isSaved={isCurrentSaved}
+            onSaveRetainer={handleSaveRetainer}
           />
 
-          {/* Compact Bottom Dock */}
           <nav className="bottom-dock" aria-label={text.hudAriaPrefix}>
             <button type="button" className="dock-btn dock-btn--primary" onClick={handleReroll}>
               <Dices size={17} />
@@ -588,7 +757,7 @@ export function App() {
             <button
               type="button"
               className="dock-btn"
-              onClick={() => setActiveModal('presets')}
+              onClick={() => setActiveModal('roster')}
             >
               <Users size={17} />
               <span>{text.dockPresets}</span>
@@ -614,9 +783,10 @@ export function App() {
       )}
 
       {/* Modals */}
-      {activeModal === 'presets' && (
-        <PresetModal
+      {activeModal === 'roster' && (
+        <RosterModal
           presets={getPresetProfiles(locale)}
+          roster={roster}
           activeId={profile.id}
           locale={locale}
           onClose={() => setActiveModal('none')}
@@ -624,6 +794,7 @@ export function App() {
             applyProfile(next);
             setActiveModal('none');
           }}
+          onDeleteRetainer={handleDeleteRetainer}
         />
       )}
       {activeModal === 'quiz' && (
@@ -645,15 +816,18 @@ export function App() {
             applyProfile(next);
             setActiveModal('none');
           }}
+          onPickPhoto={handlePickPhoto}
         />
       )}
       {activeModal === 'capture' && (
         <CaptureModal
           locale={locale}
-          profileName={profile.name}
+          profile={profile}
           blob={captureBlob}
           loading={captureLoading}
           error={captureError}
+          isSaved={isCurrentSaved}
+          onSaveRetainer={handleSaveRetainer}
           onClose={() => setActiveModal('none')}
         />
       )}

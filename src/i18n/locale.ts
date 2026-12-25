@@ -35,7 +35,16 @@ export interface UiStrings {
   entryDesc: string;
   entryStartBtn: string;
   entryDemoBtn: string;
+  entryPhotoBtn: string;
   entryNote: string;
+  sharedToast: string;
+  savedToast: string;
+  photoLabel: string;
+  photoPickBtn: string;
+  photoNoFaces: string;
+  photoHint: string;
+  photoLoading: string;
+  photoExitBtn: string;
   errNoGetUserMedia: string;
   errPermissionDenied: string;
   errNoCamera: string;
@@ -47,6 +56,36 @@ export interface UiStrings {
   dockQuiz: string;
   dockImport: string;
   dockCapture: string;
+  rosterTabPresets: string;
+  rosterTabSaved: string;
+  rosterTabDuo: string;
+  rosterEmpty: string;
+  rosterSaveBtn: string;
+  rosterSavedBtn: string;
+  rosterDeleteAria: string;
+  rosterTeamAvgAmb: string;
+  duoPickA: string;
+  duoPickB: string;
+  duoSynergy: string;
+  duoAmbDelta: string;
+  duoNeedTwo: string;
+  importTabJd: string;
+  importTabPhoto: string;
+  jdLabel: string;
+  jdPlaceholder: string;
+  jdCvLabel: string;
+  jdBtn: string;
+  jdTooShort: string;
+  captureTabPng: string;
+  captureTabQr: string;
+  captureTabBio: string;
+  qrHint: string;
+  qrCopyLink: string;
+  qrCopied: string;
+  bioGithubTitle: string;
+  bioLinkedInTitle: string;
+  bioCopyBtn: string;
+  bioCopiedBtn: string;
   hudAriaPrefix: string;
   hudExpand: string;
   hudCollapse: string;
@@ -65,6 +104,7 @@ export interface UiStrings {
     json: string;
     text: string;
     github: string;
+    jd: string;
   };
   ambitionBadges: Record<AmbitionLevel, { main: string; en: string }>;
   closeAria: string;
@@ -150,7 +190,16 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
       '跟住人面飄浮嘅深藍全息鑑定面板 — 今日係娛樂 prototype，未來可直接駁入 CV、GitHub 或團隊 skill matrix。',
     entryStartBtn: '開啟鑑定鏡頭',
     entryDemoBtn: '先玩演示 Demo',
+    entryPhotoBtn: '上傳相片鑑定',
     entryNote: '純本地人面定位 · 唔會儲存或上傳相片 · 亦唔會靠樣貌推斷真實性格',
+    sharedToast: '已開啟分享鑑定卡（可撳右上開鏡頭或直接儲存）',
+    savedToast: '已收編入家臣名冊',
+    photoLabel: '選擇單人或團體相片',
+    photoPickBtn: '選擇相片（Photo）',
+    photoNoFaces: '相片入面暫時搵唔到清晰人面，仍可直接使用鑑定卡同影相匯出。',
+    photoHint: '完全本地辨識相片中所有人面，點擊任何目標即可切換鑑定卡並匯出 PNG。',
+    photoLoading: '辨識相片人面中…',
+    photoExitBtn: '換相',
     errNoGetUserMedia:
       '瀏覽器未能開啟鏡頭。手機測試請用 HTTPS（npm run dev:mobile）並喺 Safari/Chrome 授權鏡頭。',
     errPermissionDenied: '鏡頭權限被拒絕。請喺瀏覽器設定允許鏡頭，或者先玩「演示模式 Demo」。',
@@ -159,10 +208,40 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     demoTargetLabel: 'DEMO TARGET LOCKED',
     tapTargetHint: '點擊切換',
     dockReroll: '再鑑定',
-    dockPresets: '預設',
+    dockPresets: '名冊',
     dockQuiz: '測驗',
     dockImport: '匯入',
     dockCapture: '影相',
+    rosterTabPresets: '預設角色',
+    rosterTabSaved: '家臣名冊',
+    rosterTabDuo: '雙人相性',
+    rosterEmpty: '未有收編家臣。喺鑑定卡按「+ 收編」或匯入 CV / GitHub 後儲存！',
+    rosterSaveBtn: '+ 收編',
+    rosterSavedBtn: '已收編',
+    rosterDeleteAria: '移除家臣',
+    rosterTeamAvgAmb: '平均野心',
+    duoPickA: '人物 A',
+    duoPickB: '人物 B',
+    duoSynergy: '互補相性',
+    duoAmbDelta: '野心差值',
+    duoNeedTwo: '至少要有 2 張角色卡（名冊 + 預設會自動補位）',
+    importTabJd: 'JD×CV',
+    importTabPhoto: '相片',
+    jdLabel: '貼上 Job Description (JD)',
+    jdPlaceholder: '貼上職位要求（職責、必備技能、年資等）…',
+    jdCvLabel: '貼上 CV / 履歷摘要',
+    jdBtn: '計算 JD×CV 適性',
+    jdTooShort: 'JD 同 CV 都要貼至少 16 個字先計得準。',
+    captureTabPng: 'PNG 卡片',
+    captureTabQr: 'QR 連結',
+    captureTabBio: 'Bio 文字',
+    qrHint: '零 backend！資料壓縮喺網址 #card=... 入面，對方掃 QR 或開 link 即睇全息卡。',
+    qrCopyLink: '複製分享連結',
+    qrCopied: '已複製連結',
+    bioGithubTitle: 'GitHub README Markdown',
+    bioLinkedInTitle: 'LinkedIn / 自我介紹短文',
+    bioCopyBtn: '複製',
+    bioCopiedBtn: '已複製',
     hudAriaPrefix: '鑑定結果',
     hudExpand: '詳情',
     hudCollapse: '收合',
@@ -191,6 +270,7 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
       json: 'JSON · 外部資料',
       text: 'CV / Bio · 關鍵字估算',
       github: 'GitHub · 公開數據',
+      jd: 'JD × CV · 崗位適性',
     },
     ambitionBadges: {
       critical: { main: '極危 · 隨時自立', en: 'CRITICAL' },
@@ -283,7 +363,16 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
       '顔に追従する濃青ホログラム鑑定パネル — 今はエンタメ試作版、将来は職務経歴書・GitHub・チームスキル表をそのまま接続可能。',
     entryStartBtn: '鑑定カメラを起動',
     entryDemoBtn: 'デモを試す',
+    entryPhotoBtn: '写真をアップロード',
     entryNote: '端末内での顔位置検出のみ · 画像は保存・送信されず、顔から能力や性格は推定しません',
+    sharedToast: '共有された鑑定カードを表示中',
+    savedToast: '家臣名簿に登録しました',
+    photoLabel: '個人または集合写真を選択',
+    photoPickBtn: '写真を選ぶ',
+    photoNoFaces: '明確な顔を検出できませんでしたが、カード表示と PNG 出力は利用できます。',
+    photoHint: '端末内で写真内の顔を全員検出し、タップで対象を切り替えて PNG 保存できます。',
+    photoLoading: '写真内の顔を検出中…',
+    photoExitBtn: '写真変更',
     errNoGetUserMedia:
       'カメラを起動できませんでした。スマホ確認は HTTPS（npm run dev:mobile）でアクセスして権限を許可してください。',
     errPermissionDenied: 'カメラ権限が拒否されました。ブラウザ設定で許可するか、デモをお試しください。',
@@ -292,10 +381,40 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     demoTargetLabel: 'DEMO 対象ロック完了',
     tapTargetHint: 'タップ切替',
     dockReroll: '再鑑定',
-    dockPresets: 'キャラ',
+    dockPresets: '名簿',
     dockQuiz: '診断',
     dockImport: '取込',
     dockCapture: '撮影',
+    rosterTabPresets: '既定キャラ',
+    rosterTabSaved: '家臣名簿',
+    rosterTabDuo: '二人相性',
+    rosterEmpty: '登録された家臣はまだいません。「+ 登用」で保存できます！',
+    rosterSaveBtn: '+ 登用',
+    rosterSavedBtn: '登用済',
+    rosterDeleteAria: '削除',
+    rosterTeamAvgAmb: '平均野心',
+    duoPickA: '対象 A',
+    duoPickB: '対象 B',
+    duoSynergy: '補完相性',
+    duoAmbDelta: '野心差',
+    duoNeedTwo: '比較には 2 名以上のカードが必要です',
+    importTabJd: 'JD×CV',
+    importTabPhoto: '写真',
+    jdLabel: '求人票（JD）を貼り付け',
+    jdPlaceholder: '求めるスキル・業務内容・必須要件を貼り付け…',
+    jdCvLabel: '職務経歴書（CV）を貼り付け',
+    jdBtn: 'JD×CV 適合度を診断',
+    jdTooShort: 'JD と CV はそれぞれ16文字以上入力してください。',
+    captureTabPng: 'PNG保存',
+    captureTabQr: 'QR共有',
+    captureTabBio: 'Bio文章',
+    qrHint: 'サーバー不要！データは URL #card=... に格納され、QR やリンクから即表示できます。',
+    qrCopyLink: '共有リンクをコピー',
+    qrCopied: 'コピー済',
+    bioGithubTitle: 'GitHub README Markdown',
+    bioLinkedInTitle: 'LinkedIn / SNS 紹介文',
+    bioCopyBtn: 'コピー',
+    bioCopiedBtn: 'コピー済',
     hudAriaPrefix: '鑑定結果',
     hudExpand: '詳細',
     hudCollapse: '閉じる',
@@ -324,6 +443,7 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
       json: 'JSON · 外部データ',
       text: 'CV / Bio · テキスト推定',
       github: 'GitHub · 公開データ',
+      jd: 'JD × CV · 職務適合度',
     },
     ambitionBadges: {
       critical: { main: '危険 · 独立秒読み', en: 'CRITICAL' },

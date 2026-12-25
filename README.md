@@ -8,22 +8,17 @@ Built as a **fun live-camera prototype** with a clean `AppraisalProvider` data b
 
 > **Privacy & Honesty Note:** Face detection (via MediaPipe Tasks Vision) runs **100% locally in your browser** solely to anchor the floating HUD. This app does **not** infer real personality, intellect, or ambition from a person's face.
 
-## Features (v0.2)
+## Features (v0.3)
 
-- **Multi-Face Tap-to-Switch & Appraisal SFX:** Detects up to 4 faces simultaneously with ephemeral slot tracking — tap any secondary reticle to switch focus (each slot keeps its own appraisal card), paired with synthesized Web Audio API lock-on, reroll, and capture chimes (mute toggle in top bar).
-- **Live Face-Anchored Hologram HUD:** Uses `getUserMedia` + MediaPipe `FaceDetector` (`VIDEO` mode + `requestAnimationFrame`) with EMA smoothing and compact expandable mobile HUD (2×2 mini bars by default so faces stay unobstructed).
-- **Current vs. Max Potential Bars:** Solid cyan bar shows current level; translucent glowing extension shows max potential (`54 / 96`).
-- **Humorous Ambition / Risk Tags:** Playful office/startup betrayal risk badges (e.g. 「下份人工加 15% 即刻過檔」).
-- **4 Data Modes (Swappable Boundary):**
-  - **Reroll (再鑑定):** Generate randomized fun profiles on demand.
-  - **Presets (預設角色):** Curated archetypes for quick demos.
-  - **Mini-Quiz (4題測驗):** Generate a stat card from 4 quick answers.
-  - **Import JSON (匯入):** Paste/edit/export any `AppraisalProfile` JSON to preview future real-data integrations.
-- **Demo Mode (演示模式):** Test and showcase the animated HUD without camera access.
-- **CV / LinkedIn Text & GitHub Parser:** Paste resume/bio text locally (zero API key, keyword rubric with transparent signal badges) or enter a public GitHub username to fetch repos/stars/followers/languages into an `AppraisalProfile`.
-- **One-Tap Synth Hologram Card PNG Export (`1080×1350`):** Composites the live camera frame (or demo grid) + face reticle + full hologram card directly via Canvas 2D, with native Web Share API support on mobile and PNG download fallback.
-- **Bilingual Switch (`繁中 / EN` ↔ `日本語`):** One-tap top-bar toggle switches all UI chrome, presets, randomizer taglines, and the 4-question quiz into anime-authentic Japanese (`統率・武勇・知略・政治・野心・歩兵/騎兵/弓兵/魔法兵`).
-- **Mobile-Ready:** Supports front/rear camera switching, safe-area insets, `100dvh`, touch-optimized controls, and HTTPS dev mode for LAN phone testing.
+- **PWA Installable (`manifest.webmanifest` + Service Worker + Icons):** Add to Home Screen on iPhone/Android for full-screen standalone AR framing without the browser URL bar.
+- **Multi-Face Tap-to-Switch & Appraisal SFX:** Detects up to 4 faces in live camera (or up to 8 in uploaded photos) with ephemeral slot tracking — tap any secondary reticle to switch focus, paired with Web Audio API lock-on / reroll / shutter chimes.
+- **Static Photo Upload Appraisal:** Upload any group or portrait photo to detect faces locally (`IMAGE` mode), appraise each person, and export a real-photo hologram PNG.
+- **SR / SSR Rarity Polish & Haptics:** Overall `S` cards trigger gold shimmer frames and subtle vibration patterns on supported phones; overall `A` gets radiant cyan SR framing.
+- **Share Link & Offline QR Code:** Zero-backend `#card=...` URL hash encoding with offline QR generation (`qrcode`) so friends can open your exact card instantly.
+- **Retainer Roster & Duo Compare:** Save retainers to `localStorage` with 4-axis team coverage & gap callouts; compare any two cards for Synergy %, role pairing, and betrayal-risk delta.
+- **CV / LinkedIn, JD × CV Match, GitHub Parser & Bio Export:** Parse resume text, compare JD vs CV skill gaps, fetch public GitHub stats, and export GitHub README Markdown + LinkedIn intro blurbs.
+- **One-Tap Synth Hologram Card PNG Export (`1080×1350`):** Canvas 2D compositor supporting live camera, uploaded photos, and Demo grid, with mobile Web Share API and PNG download.
+- **Bilingual Switch (`繁中 / EN` ↔ `日本語`)** and compact expandable mobile HUD (2×2 mini bars by default so faces stay unobstructed).
 
 ## Quick Start
 

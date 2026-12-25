@@ -15,6 +15,8 @@ interface FaceOverlayProps {
   isDemo: boolean;
   /** True when user is on live camera but no face is currently locked. */
   isSearchingFace: boolean;
+  isSaved?: boolean;
+  onSaveRetainer?: () => void;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -31,6 +33,8 @@ export function FaceOverlay({
   scanKey,
   isDemo,
   isSearchingFace,
+  isSaved,
+  onSaveRetainer,
 }: FaceOverlayProps) {
   const text = UI_TEXT[locale];
   const isWide = viewport.width >= 740 && viewport.width > viewport.height * 0.9;
@@ -254,6 +258,8 @@ export function FaceOverlay({
           compact={!isWide}
           expanded={mobileExpanded}
           onToggleExpand={() => setMobileExpanded((prev) => !prev)}
+          isSaved={isSaved}
+          onSaveRetainer={onSaveRetainer}
         />
       </div>
     </div>

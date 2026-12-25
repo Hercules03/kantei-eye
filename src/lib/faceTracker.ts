@@ -17,6 +17,7 @@ const MODEL_ASSET_URL =
   'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
 
 let detectorPromise: Promise<FaceDetector> | null = null;
+let imageDetectorPromise: Promise<FaceDetector> | null = null;
 
 /**
  * Lazily initializes a single MediaPipe FaceDetector instance in VIDEO mode.
@@ -46,6 +47,65 @@ export function getFaceDetector(): Promise<FaceDetector> {
   });
 
   return detectorPromise;
+}
+
+/**
+ * Lazily initializes a stateless IMAGE-mode FaceDetector for uploaded group/portrait photos.
+ */
+export function getImageFaceDetector(): Promise<FaceDetector> {
+  if (imageDetectorPromise) return imageDetectorPromise;
+
+  imageDetectorPromise = (async () => {
+    const vision = await FilesetResolver.forVisionTasks(__MEDIAPIPE_WASM_URL__);
+    try {
+      return await FaceDetector.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: MODEL_ASSET_URL, delegate: 'GPU' },
+        runningMode: 'IMAGE',
+        minDetectionConfidence: 0.45,
+      });
+    } catch {
+      return await FaceDetector.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: MODEL_ASSET_URL, delegate: 'CPU' },
+        runningMode: 'IMAGE',
+        minDetectionConfidence: 0.45,
+      });
+    }
+  })().catch((err) => {
+    imageDetectorPromise = null;
+    throw err;
+  });
+
+  return imageDetectorPromise;
+}
+
+/**
+ * Detects up to 8 faces in a decoded still photo mapped into viewport coordinates.
+ */
+export async function detectFacesInImage(
+  image: HTMLImageElement,
+  viewportWidth: number,
+  viewportHeight: number,
+): Promise<TrackedFace[]> {
+  if (!image.naturalWidth || !image.naturalHeight) return [];
+  await image.decode().catch(() => {});
+  const detector = await getImageFaceDetector();
+  const result = detector.detect(image);
+  return result.detections
+    .filter((d) => Boolean(d.boundingBox))
+    .map((d) =>
+      mapVideoBoxToViewport(
+        d.boundingBox!,
+        d.categories[0]?.score ?? 0,
+        image.naturalWidth,
+        image.naturalHeight,
+        viewportWidth,
+        viewportHeight,
+        false,
+      ),
+    )
+    .sort((a, b) => a.x + a.width / 2 - (b.x + b.width / 2))
+    .slice(0, 8)
+    .map((box, idx) => ({ ...box, slotId: 100 + idx }));
 }
 
 /**

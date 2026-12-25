@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="46%" r="65%">
+      <stop offset="0%" stop-color="#0b2d63" />
+      <stop offset="100%" stop-color="#041024" />
+    </radialGradient>
+    <linearGradient id="cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9be8ff" />
+      <stop offset="100%" stop-color="#0ea5e9" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#bg)" />
+  <polygon points="88,48 464,48 464,424 424,464 48,464 48,88" fill="none" stroke="#5ce1ff" stroke-opacity="0.45" stroke-width="6" />
+  <circle cx="256" cy="256" r="144" fill="none" stroke="#5ce1ff" stroke-opacity="0.28" stroke-width="4" stroke-dasharray="18 12" />
+  <path d="M96 256 C148 164, 364 164, 416 256 C364 348, 148 348, 96 256 Z" fill="rgba(14,165,233,0.18)" stroke="url(#cyan)" stroke-width="14" stroke-linejoin="round" />
+  <circle cx="256" cy="256" r="56" fill="#071f47" stroke="#5ce1ff" stroke-width="12" />
+  <circle cx="256" cy="256" r="24" fill="#5ce1ff" />
+  <circle cx="276" cy="236" r="9" fill="#ffffff" />
+  <path d="M92 140 V92 H140 M372 92 H420 V140 M92 372 V420 H140 M372 420 H420 V372" fill="none" stroke="#f6c967" stroke-width="10" stroke-linecap="square" />
+</svg>

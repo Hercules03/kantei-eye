@@ -504,3 +504,114 @@ export async function fetchGitHubProfile(
     },
   };
 }
+
+const STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'that', 'this', 'from', 'have', 'will', 'your', 'you', 'our',
+  'are', 'not', 'but', 'all', 'can', 'has', 'more', 'who', 'into', 'than', 'about', 'other',
+  'their', 'been', 'also', 'work', 'team', 'role', 'years', 'year', 'experience', 'strong',
+  'using', 'build', 'good', 'able', 'plus', 'must', 'skills', 'skill', 'ability', 'working',
+]);
+
+function extractKeyTerms(text: string): string[] {
+  const latin = text.toLowerCase().match(/[a-z][a-z0-9.+#/-]{2,20}/g) ?? [];
+  const cjk = text.match(/[\u4e00-\u9fff\u3040-\u30ff]{2,8}/g) ?? [];
+  const seen = new Set<string>();
+  const terms: string[] = [];
+  for (const raw of [...latin, ...cjk]) {
+    const t = raw.replace(/^[./-]+|[./-]+$/g, '');
+    if (t.length < 2 || STOP_WORDS.has(t) || seen.has(t)) continue;
+    seen.add(t);
+    terms.push(t);
+    if (terms.length >= 28) break;
+  }
+  return terms;
+}
+
+/**
+ * Transparent JD × CV skill overlap rubric (100% local in browser).
+ */
+export function parseJdMatchProfile(
+  jdRaw: string,
+  cvRaw: string,
+  nameOverride: string,
+  locale: Locale,
+): { profile?: AppraisalProfile; error?: string } {
+  const ui = UI_TEXT[locale];
+  const jd = jdRaw.trim();
+  const cv = cvRaw.trim();
+  if (jd.length < 16 || cv.length < 16) {
+    return { error: ui.jdTooShort };
+  }
+
+  const jdTerms = extractKeyTerms(jd);
+  const cvLower = cv.toLowerCase();
+  const matched = jdTerms.filter((t) => cvLower.includes(t));
+  const missing = jdTerms.filter((t) => !cvLower.includes(t));
+  const ratio = jdTerms.length ? matched.length / jdTerms.length : 0.5;
+
+  const baseProfile = parseTextToProfile(cv, nameOverride, locale).profile;
+  if (!baseProfile) return { error: ui.jdTooShort };
+
+  const fitScore = clamp(32 + ratio * 62, 28, 96);
+  const maxFit = clamp(fitScore + Math.min(26, missing.length * 3 + 8), fitScore + 6, 99);
+
+  const stats: Record<StatKey, { current: number; max: number }> = {
+    leadership: {
+      current: clamp(baseProfile.stats.leadership.current * 0.65 + fitScore * 0.35, 28, 95),
+      max: clamp(Math.max(baseProfile.stats.leadership.max, maxFit - 2), 40, 99),
+    },
+    valor: {
+      current: clamp(fitScore, 28, 95),
+      max: clamp(maxFit, 42, 99),
+    },
+    intellect: {
+      current: clamp(baseProfile.stats.intellect.current * 0.6 + fitScore * 0.4, 28, 95),
+      max: clamp(Math.max(baseProfile.stats.intellect.max, maxFit), 42, 99),
+    },
+    politics: {
+      current: clamp(baseProfile.stats.politics.current * 0.7 + fitScore * 0.3, 28, 95),
+      max: clamp(Math.max(baseProfile.stats.politics.max, maxFit - 4), 40, 99),
+    },
+  };
+
+  const ambitionScore = clamp(baseProfile.ambition.score + 10, 35, 96);
+  const badge = getAmbitionBadge(ambitionScore, locale);
+  const signals = [
+    ...matched.slice(0, 4).map((t) => `✓ ${t}`),
+    ...missing.slice(0, 3).map((t) => `! ${t}`),
+  ];
+
+  const fitPct = Math.round(ratio * 100);
+  const desc =
+    locale === 'ja'
+      ? `JD 一致度 ${fitPct}%（一致 ${matched.length} / 不足 ${missing.length}）。強化候補：${missing.slice(0, 3).join(', ') || 'なし'}`
+      : `JD 吻合度 ${fitPct}%（命中 ${matched.length} 項 / 待補 ${missing.length} 項）。建議補強：${missing.slice(0, 3).join(', ') || '幾乎全中'}`;
+
+  return {
+    profile: {
+      ...baseProfile,
+      id: makeId('jd'),
+      titleZh: locale === 'ja' ? `職務適合度 ${fitPct}%` : `崗位適性 ${fitPct}%`,
+      titleEn: `JD Match ${fitPct}%`,
+      source: 'jd',
+      sourceLabel: ui.sourceLabels.jd,
+      signals,
+      ambition: {
+        score: ambitionScore,
+        tagline:
+          locale === 'ja'
+            ? `「転職準備指数 ${ambitionScore}%！不足キーワードを1〜2個足せば即内定圏内」`
+            : `「轉職行動指數 ${ambitionScore}%！補返缺嗰 1–2 個關鍵技能就穩入面試圈」`,
+        badgeLabelZh: badge.zh,
+        badgeLabelEn: badge.en,
+      },
+      rareTrait: {
+        nameZh: locale === 'ja' ? 'キャリア適合解析' : '崗位匹配透視',
+        nameEn: 'JD × CV Fit',
+        tier: fitPct >= 70 ? 'S' : fitPct >= 45 ? 'A' : 'B',
+        description: desc,
+      },
+      stats,
+    },
+  };
+}

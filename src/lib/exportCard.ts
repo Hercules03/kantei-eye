@@ -148,6 +148,7 @@ export interface ExportCardOptions {
   profile: AppraisalProfile;
   locale: Locale;
   video?: HTMLVideoElement | null;
+  photo?: HTMLImageElement | null;
   mirrored?: boolean;
   faceBox?: ScreenBox | null;
   viewport?: { width: number; height: number };
@@ -158,7 +159,7 @@ export interface ExportCardOptions {
  * directly via Canvas 2D — zero html2canvas bloat, zero tainted-canvas issues.
  */
 export async function renderAppraisalCardPng(options: ExportCardOptions): Promise<Blob> {
-  const { profile, locale, video, mirrored = false, faceBox, viewport } = options;
+  const { profile, locale, video, photo, mirrored = false, faceBox, viewport } = options;
   const text = UI_TEXT[locale];
   const fontFamily =
     locale === 'ja'
@@ -183,8 +184,9 @@ export async function renderAppraisalCardPng(options: ExportCardOptions): Promis
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D unavailable');
 
-  // 1. Base Backdrop (live camera snapshot or deep-blue hologram grid)
+  // 1. Base Backdrop (live camera snapshot, uploaded photo, or deep-blue hologram grid)
   const hasLiveVideo = Boolean(video && video.readyState >= 2 && video.videoWidth > 0);
+  const hasPhoto = Boolean(!hasLiveVideo && photo && photo.complete && photo.naturalWidth > 0);
   if (hasLiveVideo && video) {
     const scale = Math.max(CARD_W / video.videoWidth, CARD_H / video.videoHeight);
     const drawW = video.videoWidth * scale;
@@ -200,10 +202,23 @@ export async function renderAppraisalCardPng(options: ExportCardOptions): Promis
     ctx.drawImage(video, dx, dy, drawW, drawH);
     ctx.restore();
 
-    // Subtle deep-blue grade so hologram pops cleanly over bright photos
     const tint = ctx.createLinearGradient(0, 0, 0, CARD_H);
     tint.addColorStop(0, 'rgba(4, 16, 36, 0.25)');
     tint.addColorStop(0.42, 'rgba(4, 16, 36, 0.45)');
+    tint.addColorStop(1, 'rgba(3, 12, 28, 0.92)');
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
+  } else if (hasPhoto && photo) {
+    const scale = Math.max(CARD_W / photo.naturalWidth, CARD_H / photo.naturalHeight);
+    const drawW = photo.naturalWidth * scale;
+    const drawH = photo.naturalHeight * scale;
+    const dx = (CARD_W - drawW) / 2;
+    const dy = (CARD_H - drawH) / 2;
+    ctx.drawImage(photo, dx, dy, drawW, drawH);
+
+    const tint = ctx.createLinearGradient(0, 0, 0, CARD_H);
+    tint.addColorStop(0, 'rgba(4, 16, 36, 0.22)');
+    tint.addColorStop(0.42, 'rgba(4, 16, 36, 0.44)');
     tint.addColorStop(1, 'rgba(3, 12, 28, 0.92)');
     ctx.fillStyle = tint;
     ctx.fillRect(0, 0, CARD_W, CARD_H);
@@ -258,7 +273,7 @@ export async function renderAppraisalCardPng(options: ExportCardOptions): Promis
   }
 
   // 2. Reticle overlay
-  if (hasLiveVideo && faceBox && viewport && viewport.width > 0 && viewport.height > 0) {
+  if ((hasLiveVideo || hasPhoto) && faceBox && viewport && viewport.width > 0 && viewport.height > 0) {
     const rx = (faceBox.x / viewport.width) * CARD_W;
     const ry = (faceBox.y / viewport.height) * CARD_H;
     const rw = (faceBox.width / viewport.width) * CARD_W;
@@ -266,7 +281,7 @@ export async function renderAppraisalCardPng(options: ExportCardOptions): Promis
     if (ry < 560) {
       drawReticleOnExport(ctx, rx, ry, rw, rh, `TARGET ${Math.round(faceBox.confidence * 100)}%`);
     }
-  } else if (!hasLiveVideo) {
+  } else if (!hasLiveVideo && !hasPhoto) {
     drawReticleOnExport(ctx, CARD_W * 0.5 - 165, 130, 330, 316, text.demoTargetLabel);
   }
 

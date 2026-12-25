@@ -1,4 +1,12 @@
-import { AlertTriangle, ChevronDown, ChevronUp, ShieldCheck, Sparkles } from 'lucide-react';
+import {
+  AlertTriangle,
+  BookmarkCheck,
+  BookmarkPlus,
+  ChevronDown,
+  ChevronUp,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import {
   getAmbitionLevel,
   getOverallRank,
@@ -16,6 +24,8 @@ interface AppraisalHudProps {
   /** Mobile portrait expandable state; ignored when compact is false. */
   expanded?: boolean;
   onToggleExpand?: () => void;
+  isSaved?: boolean;
+  onSaveRetainer?: () => void;
 }
 
 function rankClass(rank: Rank): string {
@@ -33,20 +43,25 @@ export function AppraisalHud({
   compact = false,
   expanded = false,
   onToggleExpand,
+  isSaved = false,
+  onSaveRetainer,
 }: AppraisalHudProps) {
   const overallRank = getOverallRank(profile);
   const ambLevel = getAmbitionLevel(profile.ambition.score);
   const text = UI_TEXT[locale];
   const isMini = compact && !expanded;
+  const rarityClass =
+    overallRank === 'S' ? 'rarity-ssr' : overallRank === 'A' ? 'rarity-sr' : '';
 
   return (
-    <div className="holo-shell">
+    <div className={`holo-shell ${rarityClass}`}>
       <section
         key={scanKey}
-        className={`holo-panel ${compact ? 'holo-panel--compact' : ''} ${isMini ? 'holo-panel--mini' : ''} scan-enter`}
+        className={`holo-panel ${compact ? 'holo-panel--compact' : ''} ${isMini ? 'holo-panel--mini' : ''} ${rarityClass} scan-enter`}
         aria-label={`${text.hudAriaPrefix} ${profile.name}`}
       >
         <div className="holo-scanline" aria-hidden="true" />
+        {overallRank === 'S' && <div className="ssr-shimmer" aria-hidden="true" />}
         <div className="holo-corner holo-corner--tl" aria-hidden="true" />
         <div className="holo-corner holo-corner--br" aria-hidden="true" />
 
@@ -56,6 +71,8 @@ export function AppraisalHud({
             {!isMini && (
               <div className="hud-source-row">
                 <span className="hud-source-chip">{profile.sourceLabel}</span>
+                {overallRank === 'S' && <span className="rarity-tag rarity-tag--ssr">SSR</span>}
+                {overallRank === 'A' && <span className="rarity-tag rarity-tag--sr">SR</span>}
               </div>
             )}
             <h2 className="hud-name">{profile.name}</h2>
@@ -193,6 +210,17 @@ export function AppraisalHud({
               </div>
               <p className="trait-desc">{profile.rareTrait.description}</p>
             </div>
+
+            {onSaveRetainer && (
+              <button
+                type="button"
+                className={`hud-save-btn ${isSaved ? 'is-saved' : ''}`}
+                onClick={onSaveRetainer}
+              >
+                {isSaved ? <BookmarkCheck size={14} /> : <BookmarkPlus size={14} />}
+                <span>{isSaved ? text.rosterSavedBtn : text.rosterSaveBtn}</span>
+              </button>
+            )}
           </div>
         )}
 

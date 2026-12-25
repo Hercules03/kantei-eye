@@ -28,7 +28,7 @@ export interface AmbitionRisk {
   badgeLabelEn: string;
 }
 
-export type ProfileSource = 'preset' | 'random' | 'quiz' | 'json' | 'text' | 'github';
+export type ProfileSource = 'preset' | 'random' | 'quiz' | 'json' | 'text' | 'github' | 'jd';
 
 /**
  * Clean data boundary between the camera/HUD layer and any appraisal data source.
