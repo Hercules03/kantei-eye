@@ -495,114 +495,6 @@ select {
   overflow: hidden;
 }
 
-.holo-panel--compact {
-  padding: 12px 13px 10px;
-  max-height: calc(100dvh - 152px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.holo-panel--mini {
-  padding: 10px 12px 8px;
-  overflow: hidden;
-}
-
-.hud-header--mini {
-  padding-bottom: 7px;
-  align-items: center;
-}
-
-.hud-header--mini .hud-name {
-  font-size: 16px;
-}
-
-.hud-header--mini .hud-title {
-  font-size: 11.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.hud-header--mini .overall-badge {
-  width: 40px;
-  height: 40px;
-}
-
-.hud-header--mini .overall-rank {
-  font-size: 20px;
-}
-
-.hud-stats--mini {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 12px;
-  margin-top: 7px;
-}
-
-.hud-stats--mini .stat-top {
-  margin-bottom: 2px;
-}
-
-.hud-stats--mini .stat-label-zh {
-  font-size: 12px;
-}
-
-.hud-stats--mini .stat-cur {
-  font-size: 14px;
-}
-
-.hud-stats--mini .stat-max {
-  font-size: 12.5px;
-}
-
-.hud-stats--mini .stat-rank {
-  margin-left: 3px;
-  font-size: 12.5px;
-}
-
-.bar-track--mini {
-  height: 7px;
-}
-
-.ambition-box--mini {
-  margin-top: 7px;
-  padding: 5px 8px;
-}
-
-.ambition-box--mini .ambition-title {
-  font-size: 11.5px;
-}
-
-.ambition-box--mini .ambition-score {
-  font-size: 13.5px;
-}
-
-.ambition-box--mini .ambition-badge {
-  font-size: 10px;
-  padding: 1px 5px;
-}
-
-.hud-expand-btn {
-  margin-top: 7px;
-  width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 26px;
-  border-radius: 4px;
-  border: 1px solid rgba(92, 225, 255, 0.24);
-  background: rgba(9, 36, 76, 0.56);
-  color: #b7ebff;
-  font-size: 11.5px;
-  font-weight: 600;
-  transition: transform 110ms var(--ease-out), background 140ms, border-color 140ms;
-}
-
-.hud-expand-btn:active {
-  transform: scale(0.98);
-}
-
 .holo-scanline {
   position: absolute;
   inset: 0;
@@ -1079,6 +971,140 @@ select {
   font-size: 11.5px;
   line-height: 1.4;
   color: var(--text-sub);
+}
+
+/* Mobile Compact & Mini HUD Overrides (placed after base rules so cascade always wins) */
+.holo-panel.holo-panel--compact {
+  padding: 12px 13px 10px;
+  max-height: calc(100dvh - 146px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.holo-panel.holo-panel--mini {
+  padding: 9px 12px 8px;
+  background:
+    linear-gradient(155deg, rgba(10, 36, 76, 0.9), rgba(4, 17, 42, 0.92)),
+    repeating-linear-gradient(
+      0deg,
+      rgba(92, 225, 255, 0.03) 0px,
+      rgba(92, 225, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  overflow: hidden;
+}
+
+.holo-panel--mini .hud-header--mini {
+  padding-bottom: 6px;
+  align-items: center;
+}
+
+.holo-panel--mini .hud-identity {
+  min-width: 0;
+  flex: 1;
+}
+
+.holo-panel--mini .hud-name {
+  font-size: 15.5px;
+  line-height: 1.15;
+}
+
+.holo-panel--mini .hud-title {
+  margin-top: 1px;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.holo-panel--mini .overall-badge {
+  width: 38px;
+  height: 38px;
+}
+
+.holo-panel--mini .overall-label {
+  font-size: 9px;
+}
+
+.holo-panel--mini .overall-rank {
+  font-size: 19px;
+}
+
+.holo-panel--mini .hud-stats--mini {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 12px;
+  margin-top: 6px;
+}
+
+.holo-panel--mini .stat-top {
+  margin-bottom: 2px;
+  gap: 4px;
+}
+
+.holo-panel--mini .stat-label-zh {
+  font-size: 12px;
+}
+
+.holo-panel--mini .stat-cur {
+  font-size: 13.5px;
+}
+
+.holo-panel--mini .stat-slash {
+  font-size: 10.5px;
+}
+
+.holo-panel--mini .stat-max {
+  font-size: 12px;
+}
+
+.holo-panel--mini .stat-rank {
+  margin-left: 3px;
+  font-size: 12.5px;
+}
+
+.holo-panel--mini .bar-track--mini {
+  height: 6px;
+}
+
+.holo-panel--mini .ambition-box--mini {
+  margin-top: 6px;
+  padding: 4px 8px;
+}
+
+.holo-panel--mini .ambition-title {
+  font-size: 11.5px;
+}
+
+.holo-panel--mini .ambition-score {
+  font-size: 13px;
+}
+
+.holo-panel--mini .ambition-badge {
+  font-size: 10px;
+  padding: 1px 5px;
+}
+
+.hud-expand-btn {
+  margin-top: 6px;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  border-radius: 4px;
+  border: 1px solid rgba(92, 225, 255, 0.28);
+  background: rgba(9, 36, 76, 0.68);
+  color: #b7ebff;
+  font-size: 11px;
+  font-weight: 600;
+  transition: transform 110ms var(--ease-out), background 140ms, border-color 140ms;
+}
+
+.hud-expand-btn:active {
+  transform: scale(0.98);
 }
 
 /* Bottom Dock */

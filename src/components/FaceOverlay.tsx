@@ -31,7 +31,10 @@ export function FaceOverlay({
   const text = UI_TEXT[locale];
   const isWide = viewport.width >= 740 && viewport.width > viewport.height * 0.9;
   const hudAnchorRef = useRef<HTMLDivElement | null>(null);
-  const [measuredHeight, setMeasuredHeight] = useState<number>(isWide ? 470 : 210);
+  const [measuredRect, setMeasuredRect] = useState<{ top: number; height: number }>(() => ({
+    top: isWide ? 140 : viewport.height - 270,
+    height: isWide ? 470 : 196,
+  }));
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
   // Collapse back to slim view when rotating into portrait phone layout.
@@ -42,20 +45,25 @@ export function FaceOverlay({
   useEffect(() => {
     const el = hudAnchorRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver((entries) => {
-      const h = entries[0]?.contentRect.height;
-      if (h && h > 100) {
-        setMeasuredHeight(Math.round(h));
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.height > 80) {
+        setMeasuredRect({
+          top: Math.round(rect.top),
+          height: Math.round(rect.height),
+        });
       }
-    });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [isWide]);
+  }, [isWide, mobileExpanded, viewport.height, viewport.width]);
 
   const panelWidth = isWide
     ? clamp(Math.round(viewport.width * 0.28), 320, 386)
-    : clamp(viewport.width - 28, 280, 410);
-  const estimatedPanelHeight = measuredHeight;
+    : clamp(viewport.width - 24, 280, 410);
+  const estimatedPanelHeight = measuredRect.height;
 
   let panelLeft = Math.round((viewport.width - panelWidth) / 2);
   let panelTop = Math.round(viewport.height - estimatedPanelHeight - 98);
@@ -102,7 +110,7 @@ export function FaceOverlay({
     } else {
       // Portrait phone: keep reticle glued to face while slim panel docks cleanly above bottom dock
       panelLeft = Math.round((viewport.width - panelWidth) / 2);
-      panelTop = Math.round(viewport.height - 80 - estimatedPanelHeight);
+      panelTop = measuredRect.top;
       reticleAnchorX = faceCenterX;
       reticleAnchorY = faceBox.y + faceBox.height;
       panelAnchorX = clamp(faceCenterX, panelLeft + 36, panelLeft + panelWidth - 36);
@@ -130,10 +138,15 @@ export function FaceOverlay({
     : {
         position: 'fixed',
         left: '50%',
-        bottom: 'calc(78px + env(safe-area-inset-bottom, 0px))',
+        bottom: 'calc(74px + env(safe-area-inset-bottom, 0px))',
         transform: 'translateX(-50%)',
         width: `${panelWidth}px`,
       };
+
+  // Clip portrait SVG reticle right at the HUD top edge so brackets never ghost behind the card.
+  const svgClipStyle: CSSProperties | undefined = !isWide
+    ? { clipPath: `inset(0 0 ${Math.max(0, viewport.height - measuredRect.top)}px 0)` }
+    : undefined;
 
   return (
     <div className="overlay-layer" aria-live="polite">
@@ -143,6 +156,7 @@ export function FaceOverlay({
         width={viewport.width}
         height={viewport.height}
         viewBox={`0 0 ${viewport.width} ${viewport.height}`}
+        style={svgClipStyle}
         aria-hidden="true"
       >
         {faceBox && (
