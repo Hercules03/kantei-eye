@@ -1,24 +1,27 @@
 import { X } from 'lucide-react';
 import { getOverallRank } from '../data/providers';
 import type { AppraisalProfile } from '../data/types';
+import { UI_TEXT, type Locale } from '../i18n/locale';
 
 interface PresetModalProps {
   presets: AppraisalProfile[];
   activeId: string;
+  locale: Locale;
   onClose: () => void;
   onSelect: (profile: AppraisalProfile) => void;
 }
 
-export function PresetModal({ presets, activeId, onClose, onSelect }: PresetModalProps) {
+export function PresetModal({ presets, activeId, locale, onClose, onSelect }: PresetModalProps) {
+  const text = UI_TEXT[locale];
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="預設角色">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={text.presetTitle}>
       <div className="modal-card">
         <div className="modal-header">
           <div>
-            <span className="modal-eyebrow">Presets · 預設角色</span>
-            <h3 className="modal-title">揀一個鑑定範本</h3>
+            <span className="modal-eyebrow">{text.presetEyebrow}</span>
+            <h3 className="modal-title">{text.presetTitle}</h3>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="關閉">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={text.closeAria}>
             <X size={18} />
           </button>
         </div>
@@ -43,7 +46,9 @@ export function PresetModal({ presets, activeId, onClose, onSelect }: PresetModa
                 </div>
                 <div className="preset-side">
                   <span className={`stat-rank rank-${overall.toLowerCase()}`}>{overall}</span>
-                  <span className="preset-amb">野心 {item.ambition.score}%</span>
+                  <span className="preset-amb">
+                    {text.presetAmbPrefix} {item.ambition.score}%
+                  </span>
                 </div>
               </button>
             );

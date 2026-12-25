@@ -5,9 +5,11 @@ import {
   getRank,
 } from '../data/providers';
 import { STAT_META, type AppraisalProfile, type Rank } from '../data/types';
+import { UI_TEXT, type Locale } from '../i18n/locale';
 
 interface AppraisalHudProps {
   profile: AppraisalProfile;
+  locale: Locale;
   /** Changing this key restarts the crisp lock-on bar sweep animation. */
   scanKey: string;
   compact?: boolean;
@@ -21,16 +23,17 @@ function rankClass(rank: Rank): string {
   return 'rank-de';
 }
 
-export function AppraisalHud({ profile, scanKey, compact = false }: AppraisalHudProps) {
+export function AppraisalHud({ profile, locale, scanKey, compact = false }: AppraisalHudProps) {
   const overallRank = getOverallRank(profile);
   const ambLevel = getAmbitionLevel(profile.ambition.score);
+  const text = UI_TEXT[locale];
 
   return (
     <div className="holo-shell">
       <section
         key={scanKey}
         className={`holo-panel ${compact ? 'holo-panel--compact' : ''} scan-enter`}
-        aria-label={`鑑定結果 ${profile.name}`}
+        aria-label={`${text.hudAriaPrefix} ${profile.name}`}
       >
         <div className="holo-scanline" aria-hidden="true" />
         <div className="holo-corner holo-corner--tl" aria-hidden="true" />
@@ -48,24 +51,25 @@ export function AppraisalHud({ profile, scanKey, compact = false }: AppraisalHud
               <span className="hud-title-en">{profile.titleEn}</span>
             </p>
           </div>
-          <div className={`overall-badge ${rankClass(overallRank)}`} title="綜合上限潛力">
-            <span className="overall-label">潛力</span>
+          <div className={`overall-badge ${rankClass(overallRank)}`} title={text.overallTitle}>
+            <span className="overall-label">{text.overallLabel}</span>
             <span className="overall-rank">{overallRank}</span>
           </div>
         </header>
 
         {/* Core 4 stats with dual-layer Current vs Max Potential bars */}
         <div className="hud-stats">
-          {STAT_META.map(({ key, labelZh, labelEn }, idx) => {
+          {STAT_META.map(({ key }, idx) => {
             const { current, max } = profile.stats[key];
             const maxRank = getRank(max);
             const gap = max - current;
+            const statLabel = text.statLabels[key];
             return (
               <div className="stat-row" key={key}>
                 <div className="stat-top">
                   <div className="stat-label">
-                    <span className="stat-label-zh">{labelZh}</span>
-                    <span className="stat-label-en">{labelEn}</span>
+                    <span className="stat-label-zh">{statLabel.main}</span>
+                    <span className="stat-label-en">{statLabel.en}</span>
                   </div>
                   <div className="stat-numbers">
                     <span className="stat-cur">{current}</span>
@@ -100,11 +104,11 @@ export function AppraisalHud({ profile, scanKey, compact = false }: AppraisalHud
         <div className="bar-legend" aria-hidden="true">
           <span className="legend-item">
             <i className="legend-swatch legend-swatch--cur" />
-            現時 Current
+            {text.legendCurrent}
           </span>
           <span className="legend-item">
             <i className="legend-swatch legend-swatch--max" />
-            上限潛力 Max Potential
+            {text.legendPotential}
           </span>
         </div>
 
@@ -117,7 +121,7 @@ export function AppraisalHud({ profile, scanKey, compact = false }: AppraisalHud
               ) : (
                 <AlertTriangle size={14} strokeWidth={2.2} />
               )}
-              <span>野心 Ambition</span>
+              <span>{text.ambitionLabel}</span>
             </div>
             <div className="ambition-meta">
               <span className="ambition-score">{profile.ambition.score}%</span>
@@ -135,7 +139,7 @@ export function AppraisalHud({ profile, scanKey, compact = false }: AppraisalHud
 
         {/* Aptitudes + Rare Trait */}
         <div className="hud-footer">
-          <div className="aptitude-grid" aria-label="兵種適性">
+          <div className="aptitude-grid" aria-label={text.aptitudeAria}>
             {profile.aptitudes.map((apt) => (
               <div className="apt-cell" key={apt.key}>
                 <span className="apt-label">

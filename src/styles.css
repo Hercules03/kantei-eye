@@ -20,6 +20,10 @@
   --chamfer: 14px;
 }
 
+html[lang="ja"] {
+  --font-ui: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+}
+
 *,
 *::before,
 *::after {
@@ -273,6 +277,13 @@ select {
 .top-btn--primary {
   background: rgba(20, 118, 178, 0.52);
   border-color: var(--holo-cyan);
+}
+
+.top-btn--lang {
+  padding: 0 9px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  color: #b8f1ff;
 }
 
 .top-btn:active {

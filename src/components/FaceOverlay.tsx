@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { AppraisalProfile } from '../data/types';
+import { UI_TEXT, type Locale } from '../i18n/locale';
 import type { ScreenBox } from '../lib/faceTracker';
 import { AppraisalHud } from './AppraisalHud';
 
@@ -7,6 +8,7 @@ interface FaceOverlayProps {
   faceBox: ScreenBox | null;
   viewport: { width: number; height: number };
   profile: AppraisalProfile;
+  locale: Locale;
   scanKey: string;
   isDemo: boolean;
   /** True when user is on live camera but no face is currently locked. */
@@ -21,10 +23,12 @@ export function FaceOverlay({
   faceBox,
   viewport,
   profile,
+  locale,
   scanKey,
   isDemo,
   isSearchingFace,
 }: FaceOverlayProps) {
+  const text = UI_TEXT[locale];
   const isWide = viewport.width >= 740 && viewport.width > viewport.height * 0.9;
   const hudAnchorRef = useRef<HTMLDivElement | null>(null);
   const [measuredHeight, setMeasuredHeight] = useState<number>(isWide ? 470 : 370);
@@ -157,7 +161,7 @@ export function FaceOverlay({
               className="reticle-tag"
             >
               {isDemo
-                ? 'DEMO TARGET LOCKED'
+                ? text.demoTargetLabel
                 : `TARGET ${Math.round(faceBox.confidence * 100)}%`}
             </text>
 
@@ -182,13 +186,13 @@ export function FaceOverlay({
       {isSearchingFace && !faceBox && (
         <div className="searching-pill">
           <span className="searching-dot" aria-hidden="true" />
-          搵緊目標人面... Point at a face
+          {text.searchingFace}
         </div>
       )}
 
       {/* Floating holographic HUD panel */}
       <div className="hud-anchor" ref={hudAnchorRef} style={panelStyle}>
-        <AppraisalHud profile={profile} scanKey={scanKey} compact={!isWide} />
+        <AppraisalHud profile={profile} locale={locale} scanKey={scanKey} compact={!isWide} />
       </div>
     </div>
   );

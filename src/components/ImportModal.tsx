@@ -2,17 +2,20 @@ import { useState } from 'react';
 import { X, Copy, Check, Upload } from 'lucide-react';
 import { parseProfileJson } from '../data/providers';
 import type { AppraisalProfile } from '../data/types';
+import { UI_TEXT, type Locale } from '../i18n/locale';
 
 interface ImportModalProps {
   currentProfile: AppraisalProfile;
+  locale: Locale;
   onClose: () => void;
   onApply: (profile: AppraisalProfile) => void;
 }
 
-export function ImportModal({ currentProfile, onClose, onApply }: ImportModalProps) {
+export function ImportModal({ currentProfile, locale, onClose, onApply }: ImportModalProps) {
   const [text, setText] = useState(() => JSON.stringify(currentProfile, null, 2));
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const ui = UI_TEXT[locale];
 
   const handleCopy = async () => {
     try {
@@ -20,14 +23,14 @@ export function ImportModal({ currentProfile, onClose, onApply }: ImportModalPro
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
-      setError('未能自動複製，請手動全選複製。Clipboard permission denied.');
+      setError(ui.importClipboardErr);
     }
   };
 
   const handleApply = () => {
-    const result = parseProfileJson(text);
+    const result = parseProfileJson(text, locale);
     if (result.error || !result.profile) {
-      setError(result.error ?? '無效資料');
+      setError(result.error ?? ui.importInvalidFallback);
       return;
     }
     setError(null);
@@ -35,22 +38,20 @@ export function ImportModal({ currentProfile, onClose, onApply }: ImportModalPro
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="匯入或匯出檔案">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={ui.importTitle}>
       <div className="modal-card modal-card--wide">
         <div className="modal-header">
           <div>
-            <span className="modal-eyebrow">Data Boundary · JSON 匯入</span>
-            <h3 className="modal-title">駁入真實資料預覽</h3>
+            <span className="modal-eyebrow">{ui.importEyebrow}</span>
+            <h3 className="modal-title">{ui.importTitle}</h3>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="關閉">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={ui.closeAria}>
             <X size={18} />
           </button>
         </div>
 
         <div className="modal-body">
-          <p className="field-hint">
-            未來將 CV、GitHub、Team Skill Matrix 轉成同一個 JSON schema，HUD 唔洗改任何 code 就可以即插即用。
-          </p>
+          <p className="field-hint">{ui.importHint}</p>
           <textarea
             className="json-textarea"
             value={text}
@@ -65,11 +66,11 @@ export function ImportModal({ currentProfile, onClose, onApply }: ImportModalPro
           <div className="modal-actions modal-actions--split">
             <button type="button" className="btn-ghost" onClick={handleCopy}>
               {copied ? <Check size={15} /> : <Copy size={15} />}
-              {copied ? '已複製' : '複製 JSON'}
+              {copied ? ui.importCopiedBtn : ui.importCopyBtn}
             </button>
             <button type="button" className="btn-primary" onClick={handleApply}>
               <Upload size={15} />
-              套用到 HUD
+              {ui.importApplyBtn}
             </button>
           </div>
         </div>

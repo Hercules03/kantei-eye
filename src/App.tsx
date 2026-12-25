@@ -4,6 +4,7 @@ import {
   Dices,
   FlipHorizontal2,
   FileJson2,
+  Globe,
   ListChecks,
   Sparkles,
   SwitchCamera,
@@ -14,8 +15,18 @@ import { FaceOverlay } from './components/FaceOverlay';
 import { ImportModal } from './components/ImportModal';
 import { PresetModal } from './components/PresetModal';
 import { QuizModal } from './components/QuizModal';
-import { PRESET_PROFILES, rollRandomProfile } from './data/providers';
+import {
+  getPresetProfiles,
+  localizeProfile,
+  rollRandomProfile,
+} from './data/providers';
 import type { AppraisalProfile } from './data/types';
+import {
+  getInitialLocale,
+  LOCALE_STORAGE_KEY,
+  UI_TEXT,
+  type Locale,
+} from './i18n/locale';
 import {
   getFaceDetector,
   pickPrimaryFace,
@@ -27,11 +38,13 @@ type StageMode = 'idle' | 'demo' | 'camera';
 type ActiveModal = 'none' | 'presets' | 'quiz' | 'import';
 
 export function App() {
+  const [locale, setLocale] = useState<Locale>(() => getInitialLocale());
+  const text = UI_TEXT[locale];
   const [stageMode, setStageMode] = useState<StageMode>('idle');
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const [mirrored, setMirrored] = useState(true);
-  const [profile, setProfile] = useState<AppraisalProfile>(PRESET_PROFILES[0]);
-  const [scanKey, setScanKey] = useState<string>(PRESET_PROFILES[0].id);
+  const [profile, setProfile] = useState<AppraisalProfile>(() => getPresetProfiles(getInitialLocale())[0]);
+  const [scanKey, setScanKey] = useState<string>(() => getPresetProfiles(getInitialLocale())[0].id);
   const [activeModal, setActiveModal] = useState<ActiveModal>('none');
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [trackerStatus, setTrackerStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -48,6 +61,24 @@ export function App() {
   const missedFramesRef = useRef<number>(0);
   const mirroredRef = useRef<boolean>(mirrored);
   mirroredRef.current = mirrored;
+
+  // Keep <html lang>, document title, and localStorage synced with active locale.
+  useEffect(() => {
+    document.documentElement.lang = text.htmlLang;
+    document.title = text.docTitle;
+    try {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+    } catch {
+      // Ignore storage access errors in private iframes.
+    }
+  }, [locale, text.docTitle, text.htmlLang]);
+
+  const handleToggleLocale = () => {
+    const nextLocale: Locale = locale === 'zh' ? 'ja' : 'zh';
+    setLocale(nextLocale);
+    setCameraError(null);
+    setProfile((current) => localizeProfile(current, nextLocale));
+  };
 
   // Track viewport size cleanly across rotation & mobile URL bar collapse.
   useEffect(() => {
@@ -78,9 +109,7 @@ export function App() {
     async (desiredFacing: 'user' | 'environment') => {
       setCameraError(null);
       if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraError(
-          '瀏覽器未能開啟鏡頭。手機測試請用 HTTPS（npm run dev:mobile）並喺 Safari/Chrome 授權鏡頭。',
-        );
+        setCameraError(UI_TEXT[locale].errNoGetUserMedia);
         setStageMode('idle');
         return;
       }
@@ -105,14 +134,14 @@ export function App() {
       } catch (err) {
         const message = err instanceof Error ? err.message : '';
         if (message.toLowerCase().includes('denied') || message.toLowerCase().includes('permission')) {
-          setCameraError('鏡頭權限被拒絕。請喺瀏覽器設定允許鏡頭，或者先玩「演示模式 Demo」。');
+          setCameraError(UI_TEXT[locale].errPermissionDenied);
         } else {
-          setCameraError('暫時搵唔到可用鏡頭，你可以直接玩「演示模式 Demo」。');
+          setCameraError(UI_TEXT[locale].errNoCamera);
         }
         setStageMode('idle');
       }
     },
-    [stopCamera],
+    [locale, stopCamera],
   );
 
   // Clean up tracks on unmount.
@@ -242,7 +271,7 @@ export function App() {
   };
 
   const handleReroll = () => {
-    applyProfile(rollRandomProfile());
+    applyProfile(rollRandomProfile(locale));
   };
 
   const handleFlipCamera = () => {
@@ -299,11 +328,21 @@ export function App() {
       <header className="top-bar">
         <div className="brand-mark">
           <Eye size={18} strokeWidth={2.2} className="brand-icon" />
-          <span className="brand-zh">鑑定眼</span>
-          <span className="brand-en">Appraisal Eye</span>
+          <span className="brand-zh">{text.brandTitle}</span>
+          <span className="brand-en">{text.brandSub}</span>
         </div>
 
         <div className="top-actions">
+          <button
+            type="button"
+            className="top-btn top-btn--lang"
+            onClick={handleToggleLocale}
+            aria-label={text.toggleAria}
+            title={text.toggleAria}
+          >
+            <Globe size={14} />
+            <span>{text.toggleLabel}</span>
+          </button>
           {stageMode === 'camera' && (
             <>
               <span
@@ -313,17 +352,17 @@ export function App() {
               >
                 <i className="status-dot" aria-hidden="true" />
                 {trackerStatus === 'loading'
-                  ? '載入模型'
+                  ? text.statusLoading
                   : trackerStatus === 'error'
-                    ? '模型離線'
-                    : 'LIVE'}
+                    ? text.statusError
+                    : text.statusLive}
               </span>
               <button
                 type="button"
                 className="top-btn"
                 onClick={() => setMirrored((m) => !m)}
-                aria-label="切換鏡像"
-                title="Mirror / 鏡像"
+                aria-label={text.mirrorTitle}
+                title={text.mirrorTitle}
               >
                 <FlipHorizontal2 size={16} />
               </button>
@@ -331,13 +370,13 @@ export function App() {
                 type="button"
                 className="top-btn"
                 onClick={handleFlipCamera}
-                aria-label="切換前後鏡頭"
-                title="Switch camera / 切換鏡頭"
+                aria-label={text.flipTitle}
+                title={text.flipTitle}
               >
                 <SwitchCamera size={16} />
               </button>
               <button type="button" className="top-btn top-btn--text" onClick={handleEnterDemo}>
-                Demo
+                {text.demoBtn}
               </button>
             </>
           )}
@@ -348,7 +387,7 @@ export function App() {
               onClick={() => void startCamera(facingMode)}
             >
               <Camera size={15} />
-              開鏡頭
+              {text.openCameraBtn}
             </button>
           )}
         </div>
@@ -361,10 +400,8 @@ export function App() {
             <div className="entry-eye-ring" aria-hidden="true">
               <Eye size={34} strokeWidth={1.6} />
             </div>
-            <h1 className="entry-title">鑑定眼 Appraisal Eye</h1>
-            <p className="entry-desc">
-              跟住人面飄浮嘅深藍全息鑑定面板 — 今日係娛樂 prototype，未來可直接駁入 CV、GitHub 或團隊 skill matrix。
-            </p>
+            <h1 className="entry-title">{text.entryTitle}</h1>
+            <p className="entry-desc">{text.entryDesc}</p>
             {cameraError && <p className="form-error">{cameraError}</p>}
             <div className="entry-actions">
               <button
@@ -373,16 +410,14 @@ export function App() {
                 onClick={() => void startCamera(facingMode)}
               >
                 <Camera size={18} />
-                開啟鑑定鏡頭
+                {text.entryStartBtn}
               </button>
               <button type="button" className="btn-secondary btn-lg" onClick={handleEnterDemo}>
                 <Sparkles size={17} />
-                先玩演示 Demo
+                {text.entryDemoBtn}
               </button>
             </div>
-            <p className="entry-note">
-              純本地人面定位 · 唔會儲存或上傳相片 · 亦唔會靠樣貌推斷真實性格
-            </p>
+            <p className="entry-note">{text.entryNote}</p>
           </div>
         </section>
       )}
@@ -394,16 +429,17 @@ export function App() {
             faceBox={faceBox}
             viewport={viewport}
             profile={profile}
+            locale={locale}
             scanKey={scanKey}
             isDemo={stageMode === 'demo'}
             isSearchingFace={stageMode === 'camera' && trackerStatus === 'ready'}
           />
 
           {/* Compact Bottom Dock */}
-          <nav className="bottom-dock" aria-label="鑑定模式">
+          <nav className="bottom-dock" aria-label={text.hudAriaPrefix}>
             <button type="button" className="dock-btn dock-btn--primary" onClick={handleReroll}>
               <Dices size={17} />
-              <span>再鑑定</span>
+              <span>{text.dockReroll}</span>
             </button>
             <button
               type="button"
@@ -411,15 +447,15 @@ export function App() {
               onClick={() => setActiveModal('presets')}
             >
               <Users size={17} />
-              <span>預設</span>
+              <span>{text.dockPresets}</span>
             </button>
             <button type="button" className="dock-btn" onClick={() => setActiveModal('quiz')}>
               <ListChecks size={17} />
-              <span>4題測驗</span>
+              <span>{text.dockQuiz}</span>
             </button>
             <button type="button" className="dock-btn" onClick={() => setActiveModal('import')}>
               <FileJson2 size={17} />
-              <span>匯入</span>
+              <span>{text.dockImport}</span>
             </button>
           </nav>
         </>
@@ -428,8 +464,9 @@ export function App() {
       {/* Modals */}
       {activeModal === 'presets' && (
         <PresetModal
-          presets={PRESET_PROFILES}
+          presets={getPresetProfiles(locale)}
           activeId={profile.id}
+          locale={locale}
           onClose={() => setActiveModal('none')}
           onSelect={(next) => {
             applyProfile(next);
@@ -439,6 +476,7 @@ export function App() {
       )}
       {activeModal === 'quiz' && (
         <QuizModal
+          locale={locale}
           onClose={() => setActiveModal('none')}
           onComplete={(next) => {
             applyProfile(next);
@@ -449,6 +487,7 @@ export function App() {
       {activeModal === 'import' && (
         <ImportModal
           currentProfile={profile}
+          locale={locale}
           onClose={() => setActiveModal('none')}
           onApply={(next) => {
             applyProfile(next);

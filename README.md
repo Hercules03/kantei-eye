@@ -17,6 +17,7 @@ Built as a **fun live-camera prototype** with a clean `AppraisalProvider` data b
   - **Mini-Quiz (4題測驗):** Generate a stat card from 4 quick answers.
   - **Import JSON (匯入):** Paste/edit/export any `AppraisalProfile` JSON to preview future real-data integrations.
 - **Demo Mode (演示模式):** Test and showcase the animated HUD without camera access.
+- **Bilingual Switch (`繁中 / EN` ↔ `日本語`):** One-tap top-bar toggle switches all UI chrome, presets, randomizer taglines, and the 4-question quiz into anime-authentic Japanese (`統率・武勇・知略・政治・野心・歩兵/騎兵/弓兵/魔法兵`).
 - **Mobile-Ready:** Supports front/rear camera switching, safe-area insets, `100dvh`, touch-optimized controls, and HTTPS dev mode for LAN phone testing.
 
 ## Quick Start
