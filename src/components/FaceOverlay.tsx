@@ -235,7 +235,9 @@ export function FaceOverlay({
                 {isActive
                   ? isDemo
                     ? text.demoTargetLabel
-                    : `${hideBox ? 'LOCK' : 'TARGET'} ${Math.round(face.confidence * 100)}%`
+                    : !opticsMode && profile.source !== 'preset' && profile.source !== 'random'
+                      ? `LINKED · ${profile.titleEn.startsWith('@') ? profile.titleEn : profile.name.slice(0, 14)}`
+                      : `${hideBox ? 'LOCK' : 'TARGET'} ${Math.round(face.confidence * 100)}%`
                   : `#${idx + 1} ${text.tapTargetHint}`}
               </text>
             </g>

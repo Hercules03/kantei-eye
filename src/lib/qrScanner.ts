@@ -42,15 +42,20 @@ function extractQrGitHubUser(raw: string): string | null {
   return null;
 }
 
+function extractQrLinkedInUrl(raw: string): string | null {
+  const match = raw.trim().match(/https?:\/\/(?:[a-z]{2,3}\.)?linkedin\.com\/in\/([a-zA-Z0-9-_%]+)/i);
+  return match ? match[0] : null;
+}
+
 /**
  * Scans a live video frame for a voluntarily shared kantei-eye QR badge (`#card=...`, JSON,
- * or a public `github.com/<user>` / `#gh=<user>` QR code).
+ * public `github.com/<user>` / `#gh=<user>`, or `linkedin.com/in/<slug>` QR code).
  * Uses pure-JS jsQR so it works reliably on iPhone Safari without BarcodeDetector.
  */
 export function scanQrBadgeFromVideo(
   video: HTMLVideoElement,
   locale: Locale,
-): { profile?: AppraisalProfile; githubUser?: string; raw?: string } | null {
+): { profile?: AppraisalProfile; githubUser?: string; linkedinUrl?: string; raw?: string } | null {
   if (!video.videoWidth || !video.videoHeight) return null;
   const maxDim = 480;
   const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
@@ -74,5 +79,7 @@ export function scanQrBadgeFromVideo(
   if (profile) return { profile, raw: hit.data };
   const githubUser = extractQrGitHubUser(hit.data);
   if (githubUser) return { githubUser, raw: hit.data };
+  const linkedinUrl = extractQrLinkedInUrl(hit.data);
+  if (linkedinUrl) return { linkedinUrl, raw: hit.data };
   return { raw: hit.data };
 }

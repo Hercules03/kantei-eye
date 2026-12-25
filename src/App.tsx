@@ -119,6 +119,7 @@ export function App() {
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [scannedLinkedIn, setScannedLinkedIn] = useState<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoLoading, setPhotoLoading] = useState(false);
   const [trackerStatus, setTrackerStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -129,7 +130,6 @@ export function App() {
   const [opticsMode, setOpticsMode] = useState(true);
   const [liveOptics, setLiveOptics] = useState<LiveOpticsSnapshot | null>(null);
   const [opticsHistory, setOpticsHistory] = useState<DailyOpticsEntry[]>(() => loadOpticsHistory());
-  const [hasBoundProfile, setHasBoundProfile] = useState(false);
   const [voiceCoachActive, setVoiceCoachActive] = useState(false);
   const [voiceCoach, setVoiceCoach] = useState<VoiceCoachMetrics | null>(null);
   const [meshEnabled, setMeshEnabled] = useState(true);
@@ -156,6 +156,8 @@ export function App() {
   const trackedFacesRef = useRef<TrackedFace[]>([]);
   const nextSlotIdRef = useRef<number>(1);
   const slotProfilesRef = useRef<Map<number, AppraisalProfile>>(new Map());
+  const boundProfileRef = useRef<AppraisalProfile | null>(null);
+  const hasBoundProfileRef = useRef<boolean>(false);
   const lastVideoTimeRef = useRef<number>(-1);
   const missedFramesRef = useRef<number>(0);
   const mirroredRef = useRef<boolean>(mirrored);
@@ -204,18 +206,93 @@ export function App() {
     };
   }, [stageMode]);
 
-  // Open shared #card=... or #gh=username / ?gh=username automatically on boot.
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) videoRef.current.srcObject = null;
+    trackedFacesRef.current = [];
+    slotProfilesRef.current.clear();
+    latestFaceLmRef.current = null;
+    latestPoseRef.current = null;
+    latestHandLmRef.current = null;
+    latestPalmChargeRef.current = 0;
+    setFaces([]);
+    setActiveSlotId(null);
+  }, []);
+
+  const startCamera = useCallback(
+    async (desiredFacing: 'user' | 'environment', fallbackToDemo = false): Promise<boolean> => {
+      setCameraError(null);
+      if (!navigator.mediaDevices?.getUserMedia) {
+        if (fallbackToDemo) setStageMode('demo');
+        else {
+          setCameraError(UI_TEXT[locale].errNoGetUserMedia);
+          setStageMode('idle');
+        }
+        return false;
+      }
+
+      stopCamera();
+      setPhotoUrl(null);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: desiredFacing,
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        });
+        streamRef.current = stream;
+        opticsTrackerRef.current.reset();
+        setLiveOptics(null);
+        // Keep bound profile attached to the first live tracked person!
+        if (boundProfileRef.current) {
+          slotProfilesRef.current.set(1, boundProfileRef.current);
+          setOpticsMode(false);
+        } else {
+          setOpticsMode(!hasBoundProfileRef.current);
+        }
+        setStageMode('camera');
+        setMirrored(desiredFacing === 'user');
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+        return true;
+      } catch (err) {
+        if (fallbackToDemo) {
+          setStageMode('demo');
+          return false;
+        }
+        const message = err instanceof Error ? err.message : '';
+        if (message.toLowerCase().includes('denied') || message.toLowerCase().includes('permission')) {
+          setCameraError(UI_TEXT[locale].errPermissionDenied);
+        } else {
+          setCameraError(UI_TEXT[locale].errNoCamera);
+        }
+        setStageMode('idle');
+        return false;
+      }
+    },
+    [locale, stopCamera],
+  );
+
+  // Open shared #card=... or #gh=username / ?gh=username automatically on boot and link to live camera!
   useEffect(() => {
     const initLocale = getInitialLocale();
     const shared = readSharedProfileFromHash(initLocale);
     if (shared) {
+      boundProfileRef.current = shared;
+      hasBoundProfileRef.current = true;
       setProfile(shared);
-      setHasBoundProfile(true);
       setOpticsMode(false);
       setScanKey(`${shared.id}-shared`);
-      setStageMode('demo');
       clearSharedHash();
       showToast(UI_TEXT[initLocale].sharedToast);
+      void startCamera('user', true);
       return;
     }
 
@@ -225,18 +302,19 @@ export function App() {
       showToast(UI_TEXT[initLocale].ghDeepLinkLoading(ghUser));
       void fetchGitHubProfile(ghUser, initLocale).then((res) => {
         if (res.profile) {
+          boundProfileRef.current = res.profile;
+          hasBoundProfileRef.current = true;
           setProfile(res.profile);
-          setHasBoundProfile(true);
           setOpticsMode(false);
           setScanKey(`${res.profile.id}-ghlink`);
-          setStageMode('demo');
           showToast(UI_TEXT[initLocale].ghDeepLinkLoaded(ghUser));
+          void startCamera('user', true);
         } else if (res.error) {
           showToast(res.error);
         }
       });
     }
-  }, [showToast]);
+  }, [showToast, startCamera]);
 
   useEffect(() => {
     document.documentElement.lang = text.htmlLang;
@@ -287,65 +365,6 @@ export function App() {
       window.removeEventListener('orientationchange', updateSize);
     };
   }, []);
-
-  const stopCamera = useCallback(() => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
-    if (videoRef.current) videoRef.current.srcObject = null;
-    trackedFacesRef.current = [];
-    slotProfilesRef.current.clear();
-    latestFaceLmRef.current = null;
-    latestPoseRef.current = null;
-    latestHandLmRef.current = null;
-    latestPalmChargeRef.current = 0;
-    setFaces([]);
-    setActiveSlotId(null);
-  }, []);
-
-  const startCamera = useCallback(
-    async (desiredFacing: 'user' | 'environment') => {
-      setCameraError(null);
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setCameraError(UI_TEXT[locale].errNoGetUserMedia);
-        setStageMode('idle');
-        return;
-      }
-
-      stopCamera();
-      setPhotoUrl(null);
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: desiredFacing,
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-          },
-          audio: false,
-        });
-        streamRef.current = stream;
-        opticsTrackerRef.current.reset();
-        setLiveOptics(null);
-        setOpticsMode(!hasBoundProfile);
-        setStageMode('camera');
-        setMirrored(desiredFacing === 'user');
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
-        }
-      } catch (err) {
-        const message = err instanceof Error ? err.message : '';
-        if (message.toLowerCase().includes('denied') || message.toLowerCase().includes('permission')) {
-          setCameraError(UI_TEXT[locale].errPermissionDenied);
-        } else {
-          setCameraError(UI_TEXT[locale].errNoCamera);
-        }
-        setStageMode('idle');
-      }
-    },
-    [locale, stopCamera],
-  );
 
   useEffect(() => {
     return () => stopCamera();
@@ -670,11 +689,13 @@ export function App() {
   }, [locale, sfxEnabled, showToast]);
 
   const applyProfile = (next: AppraisalProfile, sfxType: 'lock' | 'reroll' | 'none' = 'lock') => {
-    if (activeSlotId !== null) slotProfilesRef.current.set(activeSlotId, next);
+    const slotKey = activeSlotId ?? 1;
+    slotProfilesRef.current.set(slotKey, next);
     setProfile(next);
     setScanKey(`${next.id}-${Date.now()}`);
     if (next.source !== 'random') {
-      setHasBoundProfile(true);
+      boundProfileRef.current = next;
+      hasBoundProfileRef.current = true;
       setOpticsMode(false);
     }
     if (sfxType === 'reroll') playRerollSfx(sfxEnabled);
@@ -938,6 +959,13 @@ export function App() {
           applyProfile(found.profile, 'lock');
           setQrScanEnabled(false);
           showToast(UI_TEXT[locale].qrBadgeLoaded);
+          return;
+        }
+        if (found?.linkedinUrl && found.raw && found.raw !== lastQrPayloadRef.current) {
+          lastQrPayloadRef.current = found.raw;
+          setQrScanEnabled(false);
+          setScannedLinkedIn(found.linkedinUrl);
+          showToast('LinkedIn QR Detected');
           return;
         }
         if (found?.githubUser && found.raw && found.raw !== lastQrPayloadRef.current) {
@@ -1236,6 +1264,18 @@ export function App() {
       {toast && (
         <div className="toast-pill" role="status">
           {toast}
+        </div>
+      )}
+
+      {/* Consented LinkedIn QR Quick-Open Pill */}
+      {scannedLinkedIn && (
+        <div className="qr-link-banner">
+          <a href={scannedLinkedIn} target="_blank" rel="noopener noreferrer">
+            Open LinkedIn Profile ↗
+          </a>
+          <button type="button" onClick={() => setScannedLinkedIn(null)} aria-label="Close">
+            ×
+          </button>
         </div>
       )}
 
