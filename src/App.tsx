@@ -834,6 +834,18 @@ export function App() {
     next: handleCycleTarget,
     mesh: () => setMeshEnabled((m) => !m),
     index: () => setActiveModal('roster'),
+    load_github: (user?: string) => {
+      if (!user) return;
+      showToast(UI_TEXT[locale].ghDeepLinkLoading(user));
+      void fetchGitHubProfile(user, locale).then((res) => {
+        if (res.profile) {
+          applyProfile(res.profile, 'lock');
+          showToast(UI_TEXT[locale].ghDeepLinkLoaded(user));
+        } else if (res.error) {
+          showToast(res.error);
+        }
+      });
+    },
   });
   actionsRef.current = {
     scan: handleReroll,
@@ -841,6 +853,18 @@ export function App() {
     next: handleCycleTarget,
     mesh: () => setMeshEnabled((m) => !m),
     index: () => setActiveModal('roster'),
+    load_github: (user?: string) => {
+      if (!user) return;
+      showToast(UI_TEXT[locale].ghDeepLinkLoading(user));
+      void fetchGitHubProfile(user, locale).then((res) => {
+        if (res.profile) {
+          applyProfile(res.profile, 'lock');
+          showToast(UI_TEXT[locale].ghDeepLinkLoaded(user));
+        } else if (res.error) {
+          showToast(res.error);
+        }
+      });
+    },
   };
 
   // Voice-Triggered Command HUD (Web Speech API)
@@ -854,9 +878,9 @@ export function App() {
 
     const stop = startVoiceCommands(
       locale,
-      (action: VoiceAction, phrase: string) => {
+      (action: VoiceAction, phrase: string, arg?: string) => {
         showToast(`MIC · "${phrase}"`);
-        actionsRef.current[action]();
+        actionsRef.current[action](arg);
       },
       () => {
         setVoiceEnabled(false);

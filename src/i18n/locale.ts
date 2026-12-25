@@ -166,6 +166,13 @@ export interface UiStrings {
   nfcDesc: string;
   nfcCopyBtn: string;
   nfcCopiedBtn: string;
+  proximityTitle: string;
+  nfcReadBtn: string;
+  nfcReading: string;
+  bleScanBtn: string;
+  bleHint: string;
+  proximityIosNote: string;
+  proximityEmpty: string;
   rosterTabPresets: string;
   rosterTabSaved: string;
   rosterTabDuo: string;
@@ -435,6 +442,13 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     nfcDesc: '用 NFC Tools 將此網址寫入 NTAG213/215 貼紙（Record Type: URL）。別人手機一碰即直連你嘅 live 視界。',
     nfcCopyBtn: '複製 NFC URL',
     nfcCopiedBtn: '已複製',
+    proximityTitle: '近場感測實驗開關（Web NFC / BLE Beacon）',
+    nfcReadBtn: 'Web NFC 讀卡',
+    nfcReading: '請靠近 NFC 貼紙…',
+    bleScanBtn: 'BLE 掃描 (gh:/kantei:)',
+    bleHint: '支援廣播名稱前綴為 gh:<user> 或 kantei:<user> 嘅 BLE 胸章 / ESP32。',
+    proximityIosNote: 'iPhone Safari 唔支援網頁版 NFC / BLE；iOS 請直接用系統輕碰寫咗 #gh= 嘅 NFC 貼紙自動開啟。',
+    proximityEmpty: '未偵測到有效 KANTEI / GitHub 記錄。',
     rosterTabPresets: '範本檔案',
     rosterTabSaved: 'INDEX 編隊',
     rosterTabDuo: '雙核相性',
@@ -718,6 +732,13 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     nfcDesc: 'NFC Tools でこの URL を NTAG213/215 へ書き込み（URL レコード）。かざすだけで即ライブ連携。',
     nfcCopyBtn: 'NFC URL コピー',
     nfcCopiedBtn: 'コピー済',
+    proximityTitle: '近接センサー実験（Web NFC / BLE Beacon）',
+    nfcReadBtn: 'Web NFC 読取',
+    nfcReading: 'NFC タグをかざしてください…',
+    bleScanBtn: 'BLE スキャン (gh:/kantei:)',
+    bleHint: '名前プレフィックス gh:<user> / kantei:<user> の BLE バッジに対応。',
+    proximityIosNote: 'iPhone Safari は Web NFC / BLE 非対応です。iOS は #gh= URL を書いた NFC タグをかざして起動してください。',
+    proximityEmpty: '有効な KANTEI / GitHub データが見つかりません。',
     rosterTabPresets: '範本',
     rosterTabSaved: 'INDEX',
     rosterTabDuo: '相性',

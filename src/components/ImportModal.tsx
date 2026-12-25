@@ -13,6 +13,8 @@ import {
   Sparkles,
   FileUp,
   ExternalLink,
+  Nfc,
+  Bluetooth,
 } from 'lucide-react';
 import { fetchGitHubProfile, parseJdMatchProfile, parseTextToProfile } from '../data/profileParser';
 import { parseProfileJson } from '../data/providers';
@@ -26,6 +28,12 @@ import {
   type LlmConfig,
 } from '../lib/llmParser';
 import { extractTextFromPdf } from '../lib/pdfExtract';
+import {
+  isWebBluetoothSupported,
+  isWebNfcSupported,
+  scanBleBadgeOnce,
+  scanWebNfcOnce,
+} from '../lib/proximitySensors';
 
 type ImportTab = 'text' | 'github' | 'jd' | 'ai' | 'photo' | 'json';
 
@@ -50,6 +58,7 @@ export function ImportModal({
   const [pdfLoading, setPdfLoading] = useState(false);
   const [ghInput, setGhInput] = useState('');
   const [ghLoading, setGhLoading] = useState(false);
+  const [nfcLoading, setNfcLoading] = useState(false);
   const [jdText, setJdText] = useState('');
   const [jdCvText, setJdCvText] = useState('');
   const [llmCfg, setLlmCfg] = useState<LlmConfig>(() => loadLlmConfig());
@@ -106,10 +115,11 @@ export function ImportModal({
     onApply(result.profile);
   };
 
-  const handleFetchGitHub = async () => {
+  const handleFetchGitHub = async (override?: string) => {
+    const query = override ?? ghInput;
     setError(null);
     setGhLoading(true);
-    const result = await fetchGitHubProfile(ghInput, locale);
+    const result = await fetchGitHubProfile(query, locale);
     setGhLoading(false);
     if (result.error || !result.profile) {
       setError(result.error ?? ui.importInvalidFallback);
@@ -117,6 +127,29 @@ export function ImportModal({
     }
     onApply(result.profile);
   };
+
+  const handleProximityRead = async (kind: 'nfc' | 'ble') => {
+    setError(null);
+    if (kind === 'nfc') setNfcLoading(true);
+    try {
+      const res = kind === 'nfc' ? await scanWebNfcOnce(locale) : await scanBleBadgeOnce(locale);
+      if (res.profile) {
+        onApply(res.profile);
+      } else if (res.githubUser) {
+        await handleFetchGitHub(res.githubUser);
+      } else {
+        setError(ui.proximityEmpty);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (!/cancel/i.test(msg)) setError(ui.proximityEmpty);
+    } finally {
+      if (kind === 'nfc') setNfcLoading(false);
+    }
+  };
+
+  const hasWebNfc = isWebNfcSupported();
+  const hasWebBle = isWebBluetoothSupported();
 
   const handleAnalyzeAi = async () => {
     setError(null);
@@ -326,6 +359,33 @@ export function ImportModal({
                   <p className="quick-search-hint">{ui.quickLookupHint}</p>
                 </div>
               )}
+
+              <div className="proximity-box">
+                <div className="quick-search-label">{ui.proximityTitle}</div>
+                <div className="quick-search-row">
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm"
+                    disabled={!hasWebNfc || nfcLoading}
+                    onClick={() => void handleProximityRead('nfc')}
+                  >
+                    {nfcLoading ? <Loader2 size={13} className="spin" /> : <Nfc size={13} />}
+                    {nfcLoading ? ui.nfcReading : ui.nfcReadBtn}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm"
+                    disabled={!hasWebBle}
+                    onClick={() => void handleProximityRead('ble')}
+                  >
+                    <Bluetooth size={13} />
+                    {ui.bleScanBtn}
+                  </button>
+                </div>
+                <p className="proximity-note">
+                  {hasWebNfc || hasWebBle ? ui.bleHint : ui.proximityIosNote}
+                </p>
+              </div>
             </form>
           )}
 

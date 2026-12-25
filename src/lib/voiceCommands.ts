@@ -1,6 +1,6 @@
 import type { Locale } from '../i18n/locale';
 
-export type VoiceAction = 'scan' | 'capture' | 'next' | 'mesh' | 'index';
+export type VoiceAction = 'scan' | 'capture' | 'next' | 'mesh' | 'index' | 'load_github';
 
 interface SpeechRecognitionLike {
   continuous: boolean;
@@ -24,13 +24,20 @@ export function isVoiceSupported(): boolean {
   return Boolean(w.SpeechRecognition || w.webkitSpeechRecognition);
 }
 
-function matchVoiceCommand(transcript: string): VoiceAction | null {
-  const t = transcript.toLowerCase();
-  if (/(capture|snap|photo|shot|影相|拍照|快照|撮影|撮って|写真)/.test(t)) return 'capture';
-  if (/(next|switch|target|下一個|切換|次|切替)/.test(t)) return 'next';
-  if (/(mesh|wireframe|grid|網格|メッシュ)/.test(t)) return 'mesh';
-  if (/(index|roster|squad|編隊|名冊|名簿)/.test(t)) return 'index';
-  if (/(scan|reroll|lock|鑑定|重測|再鑑定|スキャン|再計測)/.test(t)) return 'scan';
+function matchVoiceCommand(transcript: string): { action: VoiceAction; arg?: string } | null {
+  const raw = transcript.trim();
+  const t = raw.toLowerCase();
+
+  const ghMatch = raw.match(
+    /(?:load|github|lookup|search|載入|搵|查|ロード|検索)\s+@?([a-zA-Z0-9][a-zA-Z0-9-]{0,38})/i,
+  );
+  if (ghMatch?.[1]) return { action: 'load_github', arg: ghMatch[1] };
+
+  if (/(capture|snap|photo|shot|影相|拍照|快照|撮影|撮って|写真)/.test(t)) return { action: 'capture' };
+  if (/(next|switch|target|下一個|切換|次|切替)/.test(t)) return { action: 'next' };
+  if (/(mesh|wireframe|grid|網格|メッシュ)/.test(t)) return { action: 'mesh' };
+  if (/(index|roster|squad|編隊|名冊|名簿)/.test(t)) return { action: 'index' };
+  if (/(scan|reroll|lock|鑑定|重測|再鑑定|スキャン|再計測)/.test(t)) return { action: 'scan' };
   return null;
 }
 
@@ -40,7 +47,7 @@ function matchVoiceCommand(transcript: string): VoiceAction | null {
  */
 export function startVoiceCommands(
   locale: Locale,
-  onCommand: (action: VoiceAction, phrase: string) => void,
+  onCommand: (action: VoiceAction, phrase: string, arg?: string) => void,
   onError: () => void,
 ): () => void {
   const w = window as unknown as {
@@ -64,11 +71,11 @@ export function startVoiceCommands(
     const idx = event.results.length - 1;
     const phrase = event.results[idx]?.[0]?.transcript?.trim() ?? '';
     if (!phrase) return;
-    const action = matchVoiceCommand(phrase);
+    const match = matchVoiceCommand(phrase);
     const now = Date.now();
-    if (action && now - lastTriggerAt > 900) {
+    if (match && now - lastTriggerAt > 900) {
       lastTriggerAt = now;
-      onCommand(action, phrase);
+      onCommand(match.action, phrase, match.arg);
     }
   };
 

@@ -922,6 +922,26 @@ select {
   color: var(--text-dim);
 }
 
+.proximity-box {
+  margin-top: 12px;
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: rgba(4, 16, 36, 0.56);
+  border: 1px dashed rgba(92, 225, 255, 0.28);
+}
+
+.proximity-box button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.proximity-note {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+
 /* NFC Tag Setup Block inside Capture Modal */
 .nfc-setup-box {
   width: 100%;
