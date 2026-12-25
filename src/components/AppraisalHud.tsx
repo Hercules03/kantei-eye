@@ -80,8 +80,8 @@ export function AppraisalHud({
             {!isMini && (
               <div className="hud-source-row">
                 <span className="hud-source-chip">{profile.sourceLabel}</span>
-                {overallRank === 'S' && <span className="rarity-tag rarity-tag--ssr">SSR</span>}
-                {overallRank === 'A' && <span className="rarity-tag rarity-tag--sr">SR</span>}
+                {overallRank === 'S' && <span className="rarity-tag rarity-tag--ssr">APEX</span>}
+                {overallRank === 'A' && <span className="rarity-tag rarity-tag--sr">PRIME</span>}
               </div>
             )}
             <h2 className="hud-name">{profile.name}</h2>

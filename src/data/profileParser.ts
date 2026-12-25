@@ -57,7 +57,7 @@ const POLITICS_RULES: SignalRule[] = [
 const AMBITION_RULES: SignalRule[] = [
   { pattern: /\b(founder|co-founder|startup|side project|indie|entrepreneur|building|open to work|seeking|opportunities|0 to 1|0-to-1|own product|solo)\b/i, label: 'High Drive', weight: 14 },
   { pattern: /\b(promoted|award|top \d+%|winner|champion|speaker|author)\b/i, label: 'Peak Track', weight: 8 },
-  { pattern: /(創業|副業|個人項目|轉工|跳槽|尋找機會|自主開發|獨立|起業|副業|個人開発|転職|独立|新規事業|立ち上げ)/i, label: '創業/野心', weight: 14 },
+  { pattern: /(創業|副業|個人項目|轉工|跳槽|尋找機會|自主開發|獨立|起業|副業|個人開発|転職|独立|新規事業|立ち上げ)/i, label: 'Founder/DRIFT', weight: 14 },
 ];
 
 const GROWTH_RULES: SignalRule[] = [
@@ -135,48 +135,48 @@ function pickArchetypeAndTrait(
   if (locale === 'ja') {
     if (hasAi && topKey === 'intellect') {
       return {
-        titleZh: 'AI魔導・設計軍師',
+        titleZh: 'AI システム設計者',
         titleEn: 'AI Systems Architect',
         trait: {
-          nameZh: '術式オーケストレーション',
+          nameZh: '自律ワークフロー統合',
           nameEn: 'Model Orchestrator',
           tier: 'S',
-          description: 'AI と自動化ワークフローを自在に組み上げる現代の魔導師。',
+          description: 'AI と自動化パイプラインを高精度な本番基盤へ統合する設計者。',
         },
       };
     }
     if (hasSec) {
       return {
-        titleZh: '防壁看破・黒影騎士',
+        titleZh: '攻撃面解析・セキュリティ',
         titleEn: 'Security Vanguard',
         trait: {
-          nameZh: '弱点スキャン',
+          nameZh: '脆弱性検知センサー',
           nameEn: 'Zero-Day Sense',
           tier: 'S',
-          description: 'システムの見えない穴を先回りして塞ぐ守りと攻めの達人。',
+          description: '見えない設計欠陥と侵入口を先回りして特定・封鎖。',
         },
       };
     }
     const map: Record<StatKey, { titleZh: string; titleEn: string; trait: AppraisalProfile['rareTrait'] }> = {
       leadership: {
-        titleZh: '現場統率・司令官',
+        titleZh: '現場指揮・オペレーター',
         titleEn: 'Field Commander',
-        trait: { nameZh: '組織牽引の旗', nameEn: 'Org Multiplier', tier: 'S', description: '複数メンバーの力を束ねて成果へ変える指揮能力。' },
+        trait: { nameZh: '組織レバレッジ', nameEn: 'Org Multiplier', tier: 'S', description: '複数メンバーのベクトルを束ねて成果へ変換する指揮力。' },
       },
       valor: {
-        titleZh: '実装無双・突破王',
-        titleEn: 'Shipping Paladin',
-        trait: { nameZh: '爆速デリバリー', nameEn: 'Fast Execution', tier: 'A', description: '設計から本番投入まで一人で走り切れる突破力。' },
+        titleZh: '高速実装・デプロイ核',
+        titleEn: 'Shipping Engine',
+        trait: { nameZh: '連続デリバリー', nameEn: 'Fast Execution', tier: 'A', description: '設計から本番投入まで一人で走り切る高スループット。' },
       },
       intellect: {
-        titleZh: '盤面把握・軍師型',
+        titleZh: '構造解析・システム参謀',
         titleEn: 'Strategic Tactician',
-        trait: { nameZh: '構造分解の眼', nameEn: 'Systems Clarity', tier: 'S', description: '複雑な要件をすっきり整理し最適解へ導く思考力。' },
+        trait: { nameZh: '構造分解オプティクス', nameEn: 'Systems Clarity', tier: 'S', description: '複雑な要件をすっきり分解し最適経路へ導く推演力。' },
       },
       politics: {
-        titleZh: '外交調整・交渉家',
+        titleZh: '対外折衝・調整インターフェース',
         titleEn: 'Stakeholder Envoy',
-        trait: { nameZh: '合意形成の印', nameEn: 'Deal Closer', tier: 'A', description: '部門や顧客の利害を綺麗にまとめる調整手腕。' },
+        trait: { nameZh: '合意形成プロトコル', nameEn: 'Deal Closer', tier: 'A', description: '部門や顧客の利害を整列させる高効率ネゴシエーション。' },
       },
     };
     return map[topKey];
@@ -184,48 +184,48 @@ function pickArchetypeAndTrait(
 
   if (hasAi && topKey === 'intellect') {
     return {
-      titleZh: 'AI 術師・架構軍師',
+      titleZh: 'AI 系統架構師',
       titleEn: 'AI Systems Architect',
       trait: {
-        nameZh: '模型調度術',
+        nameZh: '模型調度核心',
         nameEn: 'Model Orchestrator',
         tier: 'S',
-        description: '擅長將 AI 同自動化流程砌成真正落地嘅生產力系統。',
+        description: '擅長將 AI 同自動化流程砌成真正落地嘅高槓桿生產力系統。',
       },
     };
   }
   if (hasSec) {
     return {
-      titleZh: '結界獵人・資安前鋒',
+      titleZh: '攻擊面分析・資安先鋒',
       titleEn: 'Security Vanguard',
       trait: {
-        nameZh: '破綻感知眼',
+        nameZh: '破綻感知雷達',
         nameEn: 'Zero-Day Sense',
         tier: 'S',
-        description: '一眼捉到系統漏洞同風險位，攻防俱佳。',
+        description: '一眼定位系統架構漏洞與風險邊界，攻防切換流暢。',
       },
     };
   }
   const map: Record<StatKey, { titleZh: string; titleEn: string; trait: AppraisalProfile['rareTrait'] }> = {
     leadership: {
-      titleZh: '團隊統帥・領隊型',
+      titleZh: '核心指揮・編隊領袖',
       titleEn: 'Field Commander',
-      trait: { nameZh: '組織放大鏡', nameEn: 'Org Multiplier', tier: 'S', description: '識得將唔同專長嘅隊員擺喺最啱嘅位，發揮倍數戰力。' },
+      trait: { nameZh: '組織放大係數', nameEn: 'Org Multiplier', tier: 'S', description: '識得將唔同專長嘅 Operator 擺喺最啱嘅位，發揮倍數產出。' },
     },
     valor: {
-      titleZh: '實戰無雙・交付王',
-      titleEn: 'Shipping Paladin',
-      trait: { nameZh: '極速推進力', nameEn: 'Fast Execution', tier: 'A', description: '由寫扣到上線一手包辦，屬於「講少做多」嘅硬派選手。' },
+      titleZh: '高速實戰・交付核心',
+      titleEn: 'Shipping Engine',
+      trait: { nameZh: '連續推進引擎', nameEn: 'Fast Execution', tier: 'A', description: '由寫扣到上線一手包辦，低噪音高吞吐量交付。' },
     },
     intellect: {
-      titleZh: '架構軍師・分析型',
+      titleZh: '架構推演・系統分析',
       titleEn: 'Strategic Tactician',
-      trait: { nameZh: '樽頸洞察眼', nameEn: 'Systems Clarity', tier: 'S', description: '好快睇穿複雜系統嘅核心問題，用最慳力嘅方法破局。' },
+      trait: { nameZh: '瓶頸洞察模組', nameEn: 'Systems Clarity', tier: 'S', description: '快速拆解複雜系統約束，用最少資源撬動最大成果。' },
     },
     politics: {
-      titleZh: '跨界外交・談判家',
+      titleZh: '跨界槓桿・談判接口',
       titleEn: 'Stakeholder Envoy',
-      trait: { nameZh: '資源整合術', nameEn: 'Deal Closer', tier: 'A', description: '擅長搞掂難纏持份者同商業條件，令專案順順利利。' },
+      trait: { nameZh: '資源整合協定', nameEn: 'Deal Closer', tier: 'A', description: '擅長對齊商業條件同持份者預期，加速落地。' },
     },
   };
   return map[topKey];

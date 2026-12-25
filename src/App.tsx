@@ -5,9 +5,13 @@ import {
   FlipHorizontal2,
   FileJson2,
   Globe,
+  Hand,
   ImagePlus,
   ListChecks,
+  Mic,
+  MicOff,
   QrCode,
+  ScanFace,
   Smile,
   Sparkles,
   SwitchCamera,
@@ -38,11 +42,11 @@ import {
 import { renderAppraisalCardPng } from './lib/exportCard';
 import {
   applyExpressionBuff,
-  detectExpressionBuff,
+  detectFaceLandmarkerFrame,
   getFaceLandmarker,
   type ExpressionBuff,
 } from './lib/expressionBuff';
-import { scanQrBadgeFromVideo } from './lib/qrScanner';
+import { renderSpatialTelemetry } from './lib/faceMeshHud';
 import {
   detectFaces,
   detectFacesInImage,
@@ -50,8 +54,11 @@ import {
   reconcileTrackedFaces,
   type TrackedFace,
 } from './lib/faceTracker';
+import { detectHandGesture, getHandLandmarker } from './lib/handGesture';
+import { scanQrBadgeFromVideo } from './lib/qrScanner';
 import { clearSharedHash, readSharedProfileFromHash } from './lib/shareLink';
 import { playCaptureSfx, playLockOnSfx, playRerollSfx } from './lib/soundFx';
+import { isVoiceSupported, startVoiceCommands, type VoiceAction } from './lib/voiceCommands';
 
 type StageMode = 'idle' | 'demo' | 'camera' | 'photo';
 type ActiveModal = 'none' | 'roster' | 'quiz' | 'import' | 'capture';
@@ -96,13 +103,19 @@ export function App() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoLoading, setPhotoLoading] = useState(false);
   const [trackerStatus, setTrackerStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [bootStageIdx, setBootStageIdx] = useState<number>(-1);
+  const [fpsReadout, setFpsReadout] = useState<number>(0);
+
+  // Futuristic sensor toggles
+  const [meshEnabled, setMeshEnabled] = useState(true);
   const [exprEnabled, setExprEnabled] = useState(false);
-  const [exprStatus, setExprStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [landmarkerStatus, setLandmarkerStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [activeBuff, setActiveBuff] = useState<ExpressionBuff | null>(null);
   const [qrScanEnabled, setQrScanEnabled] = useState(false);
-  const lastExprTimeRef = useRef<number>(0);
-  const lastQrScanTimeRef = useRef<number>(0);
-  const lastQrPayloadRef = useRef<string>('');
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [handEnabled, setHandEnabled] = useState(false);
+  const [handStatus, setHandStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+
   const [viewport, setViewport] = useState(() => ({
     width: window.innerWidth,
     height: window.innerHeight,
@@ -111,6 +124,7 @@ export function App() {
   const [activeSlotId, setActiveSlotId] = useState<number | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const meshCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const photoRef = useRef<HTMLImageElement | null>(null);
   const entryFileRef = useRef<HTMLInputElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -120,14 +134,47 @@ export function App() {
   const lastVideoTimeRef = useRef<number>(-1);
   const missedFramesRef = useRef<number>(0);
   const mirroredRef = useRef<boolean>(mirrored);
+  const hudTopRef = useRef<number>(window.innerHeight - 260);
+  const lastLandmarkerTimeRef = useRef<number>(0);
+  const lastHandTimeRef = useRef<number>(0);
+  const lastPinchRef = useRef<number>(0);
+  const palmStartRef = useRef<number>(0);
+  const latestFaceLmRef = useRef<Parameters<typeof renderSpatialTelemetry>[1]['faceLandmarks']>(null);
+  const latestPoseRef = useRef<Parameters<typeof renderSpatialTelemetry>[1]['pose']>(null);
+  const latestHandLmRef = useRef<Parameters<typeof renderSpatialTelemetry>[1]['handLandmarks']>(null);
+  const latestPalmChargeRef = useRef<number>(0);
+  const lastQrScanTimeRef = useRef<number>(0);
+  const lastQrPayloadRef = useRef<string>('');
   const toastTimerRef = useRef<number | null>(null);
+  const fpsCounterRef = useRef<{ frames: number; start: number }>({ frames: 0, start: 0 });
   mirroredRef.current = mirrored;
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2600);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2400);
   }, []);
+
+  const handleHudTopChange = useCallback((topPx: number) => {
+    hudTopRef.current = topPx;
+  }, []);
+
+  // Trigger brief 1.1s Optics Calibration sequence on entering Camera or Demo.
+  useEffect(() => {
+    if (stageMode !== 'camera' && stageMode !== 'demo') {
+      setBootStageIdx(-1);
+      return;
+    }
+    setBootStageIdx(0);
+    const t1 = window.setTimeout(() => setBootStageIdx(1), 360);
+    const t2 = window.setTimeout(() => setBootStageIdx(2), 740);
+    const t3 = window.setTimeout(() => setBootStageIdx(-1), 1150);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+    };
+  }, [stageMode]);
 
   // Open shared #card=... profile automatically if launched from a QR / share link.
   useEffect(() => {
@@ -147,7 +194,7 @@ export function App() {
     try {
       window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
     } catch {
-      // Ignore storage access errors in private iframes.
+      // Ignore storage access errors.
     }
   }, [locale, text.docTitle, text.htmlLang]);
 
@@ -155,7 +202,7 @@ export function App() {
     try {
       window.localStorage.setItem(SFX_STORAGE_KEY, sfxEnabled ? '1' : '0');
     } catch {
-      // Ignore storage access errors in private iframes.
+      // Ignore storage access errors.
     }
   }, [sfxEnabled]);
 
@@ -196,11 +243,13 @@ export function App() {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
+    if (videoRef.current) videoRef.current.srcObject = null;
     trackedFacesRef.current = [];
     slotProfilesRef.current.clear();
+    latestFaceLmRef.current = null;
+    latestPoseRef.current = null;
+    latestHandLmRef.current = null;
+    latestPalmChargeRef.current = 0;
     setFaces([]);
     setActiveSlotId(null);
   }, []);
@@ -258,10 +307,11 @@ export function App() {
     }
   }, [stageMode]);
 
-  // Live MediaPipe face tracking loop (VIDEO mode + requestAnimationFrame).
+  // Live multi-face tracking loop (VIDEO mode + rAF) + FPS telemetry
   useEffect(() => {
     if (stageMode !== 'camera') {
       setTrackerStatus('idle');
+      setFpsReadout(0);
       return;
     }
 
@@ -269,6 +319,7 @@ export function App() {
     let rafId = 0;
     lastVideoTimeRef.current = -1;
     missedFramesRef.current = 0;
+    fpsCounterRef.current = { frames: 0, start: performance.now() };
     setTrackerStatus('loading');
 
     getFaceDetector()
@@ -276,9 +327,15 @@ export function App() {
         if (cancelled) return;
         setTrackerStatus('ready');
 
-        const loop = () => {
+        const loop = (now: number) => {
           if (cancelled) return;
           const video = videoRef.current;
+          fpsCounterRef.current.frames += 1;
+          if (now - fpsCounterRef.current.start >= 1000) {
+            setFpsReadout(fpsCounterRef.current.frames);
+            fpsCounterRef.current = { frames: 0, start: now };
+          }
+
           if (video && video.readyState >= 2 && video.currentTime !== lastVideoTimeRef.current) {
             lastVideoTimeRef.current = video.currentTime;
             try {
@@ -325,9 +382,7 @@ export function App() {
         rafId = requestAnimationFrame(loop);
       })
       .catch(() => {
-        if (!cancelled) {
-          setTrackerStatus('error');
-        }
+        if (!cancelled) setTrackerStatus('error');
       });
 
     return () => {
@@ -336,13 +391,129 @@ export function App() {
     };
   }, [stageMode]);
 
-  // Demo mode shows 2 holographic targets so tap-to-switch multi-face works without a camera.
+  // Shared 3D Face Wireframe + Head Pose + Expression Buff loop (single FaceLandmarker pass!)
+  useEffect(() => {
+    const needLandmarker = stageMode === 'camera' && (meshEnabled || exprEnabled);
+    if (!needLandmarker) {
+      setLandmarkerStatus('idle');
+      setActiveBuff(null);
+      latestFaceLmRef.current = null;
+      latestPoseRef.current = null;
+      return;
+    }
+
+    let cancelled = false;
+    let rafId = 0;
+    lastLandmarkerTimeRef.current = 0;
+    setLandmarkerStatus('loading');
+
+    getFaceLandmarker()
+      .then((landmarker) => {
+        if (cancelled) return;
+        setLandmarkerStatus('ready');
+
+        const loop = (now: number) => {
+          if (cancelled) return;
+          const video = videoRef.current;
+          const minInterval = meshEnabled ? 62 : 165; // ~16 FPS for 3D mesh, ~6 FPS for buffs only
+          if (video && video.readyState >= 2 && now - lastLandmarkerTimeRef.current >= minInterval) {
+            lastLandmarkerTimeRef.current = now;
+            try {
+              const frame = detectFaceLandmarkerFrame(landmarker, video, now, mirroredRef.current);
+              if (frame) {
+                latestFaceLmRef.current = meshEnabled ? frame.landmarks : null;
+                latestPoseRef.current = meshEnabled ? frame.pose : null;
+                if (exprEnabled) {
+                  setActiveBuff((prev) => (prev?.key === frame.buff?.key ? prev : frame.buff));
+                }
+              } else {
+                latestFaceLmRef.current = null;
+                latestPoseRef.current = null;
+                if (exprEnabled) setActiveBuff(null);
+              }
+            } catch {
+              // Skip transient frame errors.
+            }
+          }
+          rafId = requestAnimationFrame(loop);
+        };
+        rafId = requestAnimationFrame(loop);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLandmarkerStatus('error');
+          setActiveBuff(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [stageMode, meshEnabled, exprEnabled]);
+
+  // Paint unified high-DPI canvas for 3D Face Wireframe & Hand Skeleton
+  useEffect(() => {
+    const canvas = meshCanvasRef.current;
+    if (!canvas) return;
+    if (stageMode !== 'camera' || (!meshEnabled && !handEnabled)) {
+      const ctx = canvas.getContext('2d');
+      ctx?.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+
+    let cancelled = false;
+    let rafId = 0;
+
+    const draw = () => {
+      if (cancelled) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      const video = videoRef.current;
+      if (ctx && video && video.readyState >= 2) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const isWide = w >= 740 && w > h * 0.9;
+        renderSpatialTelemetry(ctx, {
+          faceLandmarks: meshEnabled ? latestFaceLmRef.current : null,
+          pose: meshEnabled ? latestPoseRef.current : null,
+          handLandmarks: handEnabled ? latestHandLmRef.current : null,
+          palmCharge: latestPalmChargeRef.current,
+          videoWidth: video.videoWidth,
+          videoHeight: video.videoHeight,
+          viewportWidth: w,
+          viewportHeight: h,
+          mirrored: mirroredRef.current,
+          clipBottomPx: !isWide ? Math.max(0, h - hudTopRef.current) : 0,
+        });
+      }
+      rafId = requestAnimationFrame(draw);
+    };
+    rafId = requestAnimationFrame(draw);
+
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [stageMode, meshEnabled, handEnabled]);
+
+  // Demo mode with 2 holographic silhouettes
   useEffect(() => {
     if (stageMode !== 'demo') return;
 
     slotProfilesRef.current.clear();
     const presets = getPresetProfiles(locale);
-    slotProfilesRef.current.set(1, profile.source === 'json' || profile.source === 'text' || profile.source === 'github' || profile.source === 'jd' ? profile : presets[0]);
+    slotProfilesRef.current.set(
+      1,
+      profile.source === 'json' || profile.source === 'text' || profile.source === 'github' || profile.source === 'jd'
+        ? profile
+        : presets[0],
+    );
     slotProfilesRef.current.set(2, presets[1]);
     setActiveSlotId(1);
 
@@ -363,47 +534,16 @@ export function App() {
 
       const demoFaces: TrackedFace[] = isWide
         ? [
-            {
-              slotId: 1,
-              x: w * 0.25 - boxSize / 2 + swayX,
-              y: h * 0.44 - boxSize / 2 + swayY,
-              width: boxSize,
-              height: boxSize * 1.12,
-              confidence: 0.98,
-            },
-            {
-              slotId: 2,
-              x: w * 0.8 - boxSize * 0.42 - swayX * 0.7,
-              y: h * 0.47 - boxSize * 0.44 - swayY * 0.7,
-              width: boxSize * 0.84,
-              height: boxSize * 0.94,
-              confidence: 0.93,
-            },
+            { slotId: 1, x: w * 0.25 - boxSize / 2 + swayX, y: h * 0.44 - boxSize / 2 + swayY, width: boxSize, height: boxSize * 1.12, confidence: 0.98 },
+            { slotId: 2, x: w * 0.8 - boxSize * 0.42 - swayX * 0.7, y: h * 0.47 - boxSize * 0.44 - swayY * 0.7, width: boxSize * 0.84, height: boxSize * 0.94, confidence: 0.93 },
           ]
         : [
-            {
-              slotId: 1,
-              x: w * 0.29 - boxSize / 2 + swayX,
-              y: Math.max(82, Math.round((h - 310 - boxSize * 1.12) * 0.52)) + swayY,
-              width: boxSize,
-              height: boxSize * 1.12,
-              confidence: 0.98,
-            },
-            {
-              slotId: 2,
-              x: w * 0.73 - (boxSize * 0.86) / 2 - swayX * 0.8,
-              y: Math.max(96, Math.round((h - 310 - boxSize) * 0.56)) - swayY * 0.8,
-              width: boxSize * 0.86,
-              height: boxSize * 0.96,
-              confidence: 0.93,
-            },
+            { slotId: 1, x: w * 0.29 - boxSize / 2 + swayX, y: Math.max(82, Math.round((h - 310 - boxSize * 1.12) * 0.52)) + swayY, width: boxSize, height: boxSize * 1.12, confidence: 0.98 },
+            { slotId: 2, x: w * 0.73 - (boxSize * 0.86) / 2 - swayX * 0.8, y: Math.max(96, Math.round((h - 310 - boxSize) * 0.56)) - swayY * 0.8, width: boxSize * 0.86, height: boxSize * 0.96, confidence: 0.93 },
           ];
 
       setFaces(demoFaces);
-
-      if (!reducedMotion) {
-        rafId = requestAnimationFrame(tick);
-      }
+      if (!reducedMotion) rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
@@ -455,9 +595,7 @@ export function App() {
   }, [locale, sfxEnabled, showToast]);
 
   const applyProfile = (next: AppraisalProfile, sfxType: 'lock' | 'reroll' | 'none' = 'lock') => {
-    if (activeSlotId !== null) {
-      slotProfilesRef.current.set(activeSlotId, next);
-    }
+    if (activeSlotId !== null) slotProfilesRef.current.set(activeSlotId, next);
     setProfile(next);
     setScanKey(`${next.id}-${Date.now()}`);
     if (sfxType === 'reroll') playRerollSfx(sfxEnabled);
@@ -470,14 +608,23 @@ export function App() {
     let slotProfile = slotProfilesRef.current.get(slotId);
     if (!slotProfile) {
       const presets = getPresetProfiles(locale);
-      slotProfile =
-        slotId <= presets.length ? presets[slotId - 1] : rollRandomProfile(locale);
+      slotProfile = slotId <= presets.length ? presets[slotId - 1] : rollRandomProfile(locale);
       slotProfilesRef.current.set(slotId, slotProfile);
     }
     setProfile(slotProfile);
     setScanKey(`${slotProfile.id}-slot${slotId}-${Date.now()}`);
     playLockOnSfx(sfxEnabled);
     triggerRarityHaptic(slotProfile);
+  };
+
+  const handleCycleTarget = () => {
+    if (faces.length > 1) {
+      const curIdx = faces.findIndex((f) => f.slotId === activeSlotId);
+      const next = faces[(curIdx + 1) % faces.length];
+      handleSelectFace(next.slotId);
+    } else {
+      handleReroll();
+    }
   };
 
   const handleSaveRetainer = () => {
@@ -493,9 +640,7 @@ export function App() {
   const handleBatchImportRoster = (profiles: AppraisalProfile[]) => {
     setRoster((prev) => {
       let next = prev;
-      for (const p of profiles) {
-        next = upsertRetainer(next, p);
-      }
+      for (const p of profiles) next = upsertRetainer(next, p);
       return next;
     });
     playLockOnSfx(sfxEnabled);
@@ -517,9 +662,7 @@ export function App() {
   const handleFlipCamera = () => {
     const nextFacing = facingMode === 'user' ? 'environment' : 'user';
     setFacingMode(nextFacing);
-    if (stageMode === 'camera') {
-      void startCamera(nextFacing);
-    }
+    if (stageMode === 'camera') void startCamera(nextFacing);
   };
 
   const handleEnterDemo = () => {
@@ -533,87 +676,6 @@ export function App() {
     stageMode === 'camera' && exprEnabled && activeBuff
       ? applyExpressionBuff(profile, activeBuff, locale)
       : profile;
-
-  // Lazy FaceLandmarker expression-buff loop (throttled ~6 FPS so phones stay cool).
-  useEffect(() => {
-    if (stageMode !== 'camera' || !exprEnabled) {
-      setExprStatus('idle');
-      setActiveBuff(null);
-      return;
-    }
-
-    let cancelled = false;
-    let rafId = 0;
-    lastExprTimeRef.current = 0;
-    setExprStatus('loading');
-
-    getFaceLandmarker()
-      .then((landmarker) => {
-        if (cancelled) return;
-        setExprStatus('ready');
-
-        const loop = (now: number) => {
-          if (cancelled) return;
-          const video = videoRef.current;
-          if (video && video.readyState >= 2 && now - lastExprTimeRef.current >= 165) {
-            lastExprTimeRef.current = now;
-            try {
-              const detected = detectExpressionBuff(landmarker, video, now);
-              setActiveBuff((prev) => (prev?.key === detected?.key ? prev : detected));
-            } catch {
-              // Skip transient frame errors.
-            }
-          }
-          rafId = requestAnimationFrame(loop);
-        };
-        rafId = requestAnimationFrame(loop);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setExprStatus('error');
-          setActiveBuff(null);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, [stageMode, exprEnabled]);
-
-  // Live Conference QR Badge scanner loop (pure-JS jsQR, ~3.5 FPS so mobile stays cool).
-  useEffect(() => {
-    if (stageMode !== 'camera' || !qrScanEnabled) {
-      lastQrPayloadRef.current = '';
-      return;
-    }
-
-    let cancelled = false;
-    let rafId = 0;
-
-    const loop = (now: number) => {
-      if (cancelled) return;
-      const video = videoRef.current;
-      if (video && video.readyState >= 2 && now - lastQrScanTimeRef.current >= 280) {
-        lastQrScanTimeRef.current = now;
-        const found = scanQrBadgeFromVideo(video, locale);
-        if (found?.profile && found.raw && found.raw !== lastQrPayloadRef.current) {
-          lastQrPayloadRef.current = found.raw;
-          applyProfile(found.profile, 'lock');
-          setQrScanEnabled(false);
-          showToast(UI_TEXT[locale].qrBadgeLoaded);
-          return;
-        }
-      }
-      rafId = requestAnimationFrame(loop);
-    };
-    rafId = requestAnimationFrame(loop);
-
-    return () => {
-      cancelled = true;
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, [stageMode, qrScanEnabled, locale]);
 
   const handleCaptureCard = async () => {
     playCaptureSfx(sfxEnabled);
@@ -641,6 +703,153 @@ export function App() {
     }
   };
 
+  // Ref for voice/hand actions so listeners never re-subscribe unnecessarily.
+  const actionsRef = useRef({
+    scan: handleReroll,
+    capture: () => void handleCaptureCard(),
+    next: handleCycleTarget,
+    mesh: () => setMeshEnabled((m) => !m),
+    index: () => setActiveModal('roster'),
+  });
+  actionsRef.current = {
+    scan: handleReroll,
+    capture: () => void handleCaptureCard(),
+    next: handleCycleTarget,
+    mesh: () => setMeshEnabled((m) => !m),
+    index: () => setActiveModal('roster'),
+  };
+
+  // Voice-Triggered Command HUD (Web Speech API)
+  useEffect(() => {
+    if (!voiceEnabled) return;
+    if (!isVoiceSupported()) {
+      showToast(UI_TEXT[locale].voiceUnsupported);
+      setVoiceEnabled(false);
+      return;
+    }
+
+    const stop = startVoiceCommands(
+      locale,
+      (action: VoiceAction, phrase: string) => {
+        showToast(`MIC · "${phrase}"`);
+        actionsRef.current[action]();
+      },
+      () => {
+        setVoiceEnabled(false);
+        showToast(UI_TEXT[locale].voiceUnsupported);
+      },
+    );
+    return stop;
+  }, [voiceEnabled, locale, showToast]);
+
+  // Opt-in Hand-Gesture Control (Pinch = switch/scan, Open Palm hold 650ms = capture PNG)
+  useEffect(() => {
+    if (stageMode !== 'camera' || !handEnabled) {
+      setHandStatus('idle');
+      latestHandLmRef.current = null;
+      latestPalmChargeRef.current = 0;
+      palmStartRef.current = 0;
+      return;
+    }
+
+    let cancelled = false;
+    let rafId = 0;
+    lastHandTimeRef.current = 0;
+    setHandStatus('loading');
+
+    getHandLandmarker()
+      .then((handLm) => {
+        if (cancelled) return;
+        setHandStatus('ready');
+
+        const loop = (now: number) => {
+          if (cancelled) return;
+          const video = videoRef.current;
+          if (video && video.readyState >= 2 && now - lastHandTimeRef.current >= 95) {
+            lastHandTimeRef.current = now;
+            try {
+              const detected = detectHandGesture(handLm, video, now);
+              if (detected) {
+                latestHandLmRef.current = detected.landmarks;
+                if (detected.gesture === 'pinch') {
+                  palmStartRef.current = 0;
+                  latestPalmChargeRef.current = 0;
+                  if (now - lastPinchRef.current > 1100) {
+                    lastPinchRef.current = now;
+                    actionsRef.current.next();
+                  }
+                } else if (detected.gesture === 'palm') {
+                  if (!palmStartRef.current) palmStartRef.current = now;
+                  const elapsed = now - palmStartRef.current;
+                  latestPalmChargeRef.current = Math.min(1, elapsed / 680);
+                  if (elapsed >= 680) {
+                    palmStartRef.current = 0;
+                    latestPalmChargeRef.current = 0;
+                    setHandEnabled(false);
+                    actionsRef.current.capture();
+                  }
+                } else {
+                  palmStartRef.current = 0;
+                  latestPalmChargeRef.current = 0;
+                }
+              } else {
+                latestHandLmRef.current = null;
+                palmStartRef.current = 0;
+                latestPalmChargeRef.current = 0;
+              }
+            } catch {
+              // Skip transient errors.
+            }
+          }
+          rafId = requestAnimationFrame(loop);
+        };
+        rafId = requestAnimationFrame(loop);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setHandStatus('error');
+          latestHandLmRef.current = null;
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [stageMode, handEnabled]);
+
+  // Live Conference QR Badge scanner loop (pure-JS jsQR)
+  useEffect(() => {
+    if (stageMode !== 'camera' || !qrScanEnabled) {
+      lastQrPayloadRef.current = '';
+      return;
+    }
+
+    let cancelled = false;
+    let rafId = 0;
+    const loop = (now: number) => {
+      if (cancelled) return;
+      const video = videoRef.current;
+      if (video && video.readyState >= 2 && now - lastQrScanTimeRef.current >= 280) {
+        lastQrScanTimeRef.current = now;
+        const found = scanQrBadgeFromVideo(video, locale);
+        if (found?.profile && found.raw && found.raw !== lastQrPayloadRef.current) {
+          lastQrPayloadRef.current = found.raw;
+          applyProfile(found.profile, 'lock');
+          setQrScanEnabled(false);
+          showToast(UI_TEXT[locale].qrBadgeLoaded);
+          return;
+        }
+      }
+      rafId = requestAnimationFrame(loop);
+    };
+    rafId = requestAnimationFrame(loop);
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [stageMode, qrScanEnabled, locale]);
+
   return (
     <main className="app-shell">
       <input
@@ -664,18 +873,21 @@ export function App() {
         autoPlay
       />
 
+      {/* 3D Biometric Wireframe + Pose Gizmo + Hand Skeleton Canvas */}
+      <canvas ref={meshCanvasRef} className="mesh-canvas" aria-hidden="true" />
+
       {/* Static Uploaded Photo Layer */}
       {stageMode === 'photo' && photoUrl && (
         <img
           ref={photoRef}
           src={photoUrl}
-          alt="Uploaded appraisal photo"
+          alt="Uploaded analysis photo"
           className="photo-stage-img"
           onLoad={() => void handlePhotoLoaded()}
         />
       )}
 
-      {/* Deep-blue Holographic Backdrop (Idle & Demo) */}
+      {/* Deep Obsidian-Navy Telemetry Backdrop (Idle & Demo) */}
       {(stageMode === 'idle' || stageMode === 'demo') && (
         <div className="holo-backdrop" aria-hidden="true">
           <div className="holo-grid" />
@@ -701,12 +913,23 @@ export function App() {
 
       <div className="stage-vignette" aria-hidden="true" />
 
+      {/* Optics Boot Calibration Flash */}
+      {bootStageIdx >= 0 && (
+        <div className="boot-banner" aria-hidden="true">
+          <span className="boot-dot" />
+          <span>{text.bootStages[bootStageIdx]}</span>
+        </div>
+      )}
+
       {/* Slim Top Bar */}
       <header className={`top-bar ${stageMode === 'camera' ? 'top-bar--camera' : ''}`}>
         <div className="brand-mark">
-          <Eye size={18} strokeWidth={2.2} className="brand-icon" />
+          <Eye size={17} strokeWidth={2.2} className="brand-icon" />
           <span className="brand-zh">{text.brandTitle}</span>
           <span className="brand-en">{text.brandSub}</span>
+          {stageMode === 'camera' && fpsReadout > 0 && (
+            <span className="fps-tag">{fpsReadout} FPS</span>
+          )}
         </div>
 
         <div className="top-actions">
@@ -752,7 +975,7 @@ export function App() {
                 aria-label={text.mirrorTitle}
                 title={text.mirrorTitle}
               >
-                <FlipHorizontal2 size={16} />
+                <FlipHorizontal2 size={15} />
               </button>
               <button
                 type="button"
@@ -761,7 +984,7 @@ export function App() {
                 aria-label={text.flipTitle}
                 title={text.flipTitle}
               >
-                <SwitchCamera size={16} />
+                <SwitchCamera size={15} />
               </button>
               <button type="button" className="top-btn top-btn--text" onClick={handleEnterDemo}>
                 {text.demoBtn}
@@ -800,33 +1023,55 @@ export function App() {
         </div>
       </header>
 
-      {/* Toast Notification */}
-      {toast && (
-        <div className="toast-pill" role="status">
-          {toast}
-        </div>
-      )}
-
-      {/* Floating camera mode toggles (Expression Buff + Conference QR Badge scanner) */}
+      {/* Scrollable Single-Line Optics Control Strip (Camera mode) */}
       {stageMode === 'camera' && (
         <div className="camera-pills-row">
           <button
             type="button"
-            className={`expr-pill ${exprEnabled ? 'is-on' : ''} ${exprStatus === 'error' ? 'is-error' : ''}`}
+            className={`expr-pill ${meshEnabled ? 'is-qr-on' : ''} ${landmarkerStatus === 'error' ? 'is-error' : ''}`}
+            aria-pressed={meshEnabled}
+            onClick={() => setMeshEnabled((prev) => !prev)}
+          >
+            <ScanFace size={13} />
+            <span>
+              {meshEnabled && landmarkerStatus === 'loading' ? text.meshLoading : text.meshBtn}
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`expr-pill ${exprEnabled ? 'is-on' : ''}`}
             aria-pressed={exprEnabled}
             onClick={() => setExprEnabled((prev) => !prev)}
           >
-            <Smile size={14} />
+            <Smile size={13} />
             <span>
               {!exprEnabled
                 ? text.exprBtnOff
-                : exprStatus === 'loading'
+                : landmarkerStatus === 'loading'
                   ? text.exprBtnLoading
-                  : exprStatus === 'error'
-                    ? text.exprBtnError
-                    : activeBuff
-                      ? `${locale === 'ja' ? activeBuff.labelJa : activeBuff.labelZh} · ${locale === 'ja' ? activeBuff.summaryJa : activeBuff.summaryZh}`
-                      : text.exprBtnOff}
+                  : activeBuff
+                    ? `${locale === 'ja' ? activeBuff.labelJa : activeBuff.labelZh}`
+                    : text.exprBtnOff}
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`expr-pill ${voiceEnabled ? 'is-on' : ''}`}
+            aria-pressed={voiceEnabled}
+            onClick={() => setVoiceEnabled((prev) => !prev)}
+          >
+            {voiceEnabled ? <Mic size={13} /> : <MicOff size={13} />}
+            <span>{voiceEnabled ? text.voiceListening : text.voiceBtn}</span>
+          </button>
+          <button
+            type="button"
+            className={`expr-pill ${handEnabled ? 'is-on' : ''} ${handStatus === 'error' ? 'is-error' : ''}`}
+            aria-pressed={handEnabled}
+            onClick={() => setHandEnabled((prev) => !prev)}
+          >
+            <Hand size={13} />
+            <span>
+              {handEnabled && handStatus === 'loading' ? text.handLoading : text.handBtn}
             </span>
           </button>
           <button
@@ -835,9 +1080,16 @@ export function App() {
             aria-pressed={qrScanEnabled}
             onClick={() => setQrScanEnabled((prev) => !prev)}
           >
-            <QrCode size={14} />
+            <QrCode size={13} />
             <span>{qrScanEnabled ? text.qrScanActive : text.qrScanBtn}</span>
           </button>
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toast && (
+        <div className="toast-pill" role="status">
+          {toast}
         </div>
       )}
 
@@ -901,6 +1153,7 @@ export function App() {
             isSearchingFace={stageMode === 'camera' && trackerStatus === 'ready'}
             isSaved={isCurrentSaved}
             onSaveRetainer={handleSaveRetainer}
+            onHudTopChange={handleHudTopChange}
           />
 
           <nav className="bottom-dock" aria-label={text.hudAriaPrefix}>
@@ -908,11 +1161,7 @@ export function App() {
               <Dices size={17} />
               <span>{text.dockReroll}</span>
             </button>
-            <button
-              type="button"
-              className="dock-btn"
-              onClick={() => setActiveModal('roster')}
-            >
+            <button type="button" className="dock-btn" onClick={() => setActiveModal('roster')}>
               <Users size={17} />
               <span>{text.dockPresets}</span>
             </button>

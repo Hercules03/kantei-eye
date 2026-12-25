@@ -1,8 +1,8 @@
 :root {
-  --holo-abyss: #041024;
-  --holo-deep: #071938;
-  --holo-glass: rgba(7, 25, 56, 0.76);
-  --holo-glass-strong: rgba(5, 19, 44, 0.9);
+  --holo-abyss: #020712;
+  --holo-deep: #051126;
+  --holo-glass: rgba(5, 16, 36, 0.78);
+  --holo-glass-strong: rgba(3, 12, 28, 0.94);
   --holo-cyan: #5ce1ff;
   --holo-cyan-soft: rgba(92, 225, 255, 0.34);
   --holo-cyan-line: rgba(92, 225, 255, 0.56);
@@ -98,6 +98,58 @@ select {
   transform: scaleX(-1);
 }
 
+.mesh-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.boot-banner {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 18px;
+  border-radius: 4px;
+  border: 1px solid rgba(92, 225, 255, 0.72);
+  background: rgba(2, 10, 24, 0.86);
+  font-family: var(--font-num);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #b7f2ff;
+  pointer-events: none;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 0 28px rgba(56, 189, 248, 0.3);
+}
+
+.boot-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--holo-cyan);
+  animation: pulse-dot 0.6s ease-in-out infinite;
+}
+
+.fps-tag {
+  font-family: var(--font-num);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(154, 224, 255, 0.72);
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(92, 225, 255, 0.24);
+  background: rgba(2, 10, 24, 0.62);
+}
+
 .photo-stage-img {
   position: fixed;
   inset: 0;
@@ -134,28 +186,34 @@ select {
   right: 12px;
   z-index: 25;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
   gap: 6px;
+  padding-bottom: 2px;
   pointer-events: none;
 }
 
+.camera-pills-row::-webkit-scrollbar {
+  display: none;
+}
+
 .expr-pill {
+  flex: 0 0 auto;
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
+  gap: 5px;
+  padding: 5px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(92, 225, 255, 0.36);
-  background: rgba(6, 22, 48, 0.72);
+  border: 1px solid rgba(92, 225, 255, 0.3);
+  background: rgba(3, 12, 28, 0.74);
   color: var(--text-sub);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   backdrop-filter: blur(10px);
-  max-width: 100%;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .expr-pill.is-qr-on {
@@ -2223,7 +2281,8 @@ select {
     font-size: 12px;
   }
   .top-bar--camera .brand-zh,
-  .top-bar--camera .brand-en {
+  .top-bar--camera .brand-en,
+  .top-bar--camera .fps-tag {
     display: none;
   }
   .top-bar--camera .status-pill.is-live .status-text {

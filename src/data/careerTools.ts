@@ -86,11 +86,11 @@ export function parseTeamCsv(
 
   const nameIdx = findCol(['name', '姓名', '名前', 'member']);
   const titleIdx = findCol(['title', 'role', '職稱', '役職']);
-  const leadIdx = findCol(['leadership', '統率', 'lead']);
-  const valorIdx = findCol(['valor', '武勇', 'exec']);
-  const intelIdx = findCol(['intellect', '知略', 'intel', 'strategy']);
-  const polIdx = findCol(['politics', '政治', 'pol', 'diplomacy']);
-  const ambIdx = findCol(['ambition', '野心', 'amb', 'risk']);
+  const leadIdx = findCol(['leadership', 'cmd', 'command', '指揮', '統率', 'lead']);
+  const valorIdx = findCol(['valor', 'vel', 'velocity', '執行', '実行', '武勇', 'exec']);
+  const intelIdx = findCol(['intellect', 'str', 'strategy', '推演', '戦略', '知略', 'intel']);
+  const polIdx = findCol(['politics', 'lev', 'leverage', '槓桿', '交渉', '政治', 'pol']);
+  const ambIdx = findCol(['ambition', 'drift', '偏離', '野心', 'amb', 'risk']);
 
   if (nameIdx < 0) {
     return { profiles: [], error: ui.csvErrorFormat };
@@ -142,8 +142,8 @@ export function parseTeamCsv(
       },
       aptitudes: buildAptitudesFromStats(stats, locale),
       rareTrait: {
-        nameZh: locale === 'ja' ? '組織連携枠' : '團隊戰力槽',
-        nameEn: 'Roster Member',
+        nameZh: locale === 'ja' ? '編成ユニット' : '編隊節點',
+        nameEn: 'Index Node',
         tier: getOverallRank({
           id: '',
           name,
@@ -159,7 +159,7 @@ export function parseTeamCsv(
         }) === 'S'
           ? 'S'
           : 'A',
-        description: locale === 'ja' ? '名簿のレーダー図で不足領域を確認できます。' : '可喺名冊雷達圖檢視隊伍缺口同單點風險。',
+        description: locale === 'ja' ? 'INDEX のレーダー図で不足領域と単一障害点を検出できます。' : '可於 INDEX 雷達圖即時檢視四軸缺口與單點依賴風險。',
       },
       updatedAt: new Date().toISOString(),
     });

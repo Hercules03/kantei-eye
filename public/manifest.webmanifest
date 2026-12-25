@@ -1,13 +1,13 @@
 {
-  "name": "鑑定眼 Appraisal Eye",
-  "short_name": "鑑定眼",
-  "description": "Anime-inspired deep-blue hologram Appraisal Eye web app with live face tracking, CV/GitHub parsing, and PNG card export.",
+  "name": "KANTEI // EYE",
+  "short_name": "KANTEI//EYE",
+  "description": "Spatial operator telemetry HUD with live 3D face wireframe, pose axes, voice & hand-gesture controls, real CV/GitHub parsing, and PNG card export.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#041024",
-  "theme_color": "#041024",
+  "background_color": "#020712",
+  "theme_color": "#020712",
   "icons": [
     {
       "src": "./icon-192.png",

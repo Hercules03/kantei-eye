@@ -1,4 +1,9 @@
-import { FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision';
+import {
+  FaceLandmarker,
+  FilesetResolver,
+  type Matrix,
+  type NormalizedLandmark,
+} from '@mediapipe/tasks-vision';
 import { getAmbitionBadge } from '../data/providers';
 import type { AppraisalProfile, StatKey } from '../data/types';
 import type { Locale } from '../i18n/locale';
@@ -9,7 +14,8 @@ const LANDMARKER_MODEL_URL =
 let landmarkerPromise: Promise<FaceLandmarker> | null = null;
 
 /**
- * Lazily loads MediaPipe FaceLandmarker only when the user opts into Expression Buff Mode.
+ * Lazily loads MediaPipe FaceLandmarker with 478 landmarks, blendshapes, and 4x4 pose matrix.
+ * Shared across 3D Wireframe/Pose optics and reactive expression buffs (single inference pass).
  */
 export function getFaceLandmarker(): Promise<FaceLandmarker> {
   if (landmarkerPromise) return landmarkerPromise;
@@ -22,6 +28,7 @@ export function getFaceLandmarker(): Promise<FaceLandmarker> {
         runningMode: 'VIDEO',
         numFaces: 1,
         outputFaceBlendshapes: true,
+        outputFacialTransformationMatrixes: true,
       });
     } catch {
       return await FaceLandmarker.createFromOptions(vision, {
@@ -29,6 +36,7 @@ export function getFaceLandmarker(): Promise<FaceLandmarker> {
         runningMode: 'VIDEO',
         numFaces: 1,
         outputFaceBlendshapes: true,
+        outputFacialTransformationMatrixes: true,
       });
     }
   })().catch((err) => {
@@ -50,53 +58,67 @@ export interface ExpressionBuff {
   deltas: Partial<Record<StatKey, number>> & { ambition?: number };
 }
 
+export interface HeadPoseTelemetry {
+  yaw: number;
+  pitch: number;
+  roll: number;
+  distanceM: number;
+}
+
+export interface FaceLandmarkerFrame {
+  landmarks: NormalizedLandmark[];
+  matrix: Matrix | null;
+  pose: HeadPoseTelemetry | null;
+  buff: ExpressionBuff | null;
+}
+
 const BUFF_TABLE: Record<ExpressionKey, ExpressionBuff> = {
   smile: {
     key: 'smile',
-    labelZh: '微笑親和',
-    labelJa: '笑顔外交',
-    summaryZh: '政治 +12 · 統率 +6',
-    summaryJa: '政治 +12 · 統率 +6',
+    labelZh: '高親和訊號',
+    labelJa: '協調シグナル',
+    summaryZh: 'LEV +12 · CMD +6',
+    summaryJa: 'LEV +12 · CMD +6',
     deltas: { politics: 12, leadership: 6, ambition: -8 },
   },
   shock: {
     key: 'shock',
-    labelZh: '戰意爆發',
-    labelJa: '闘気開放',
-    summaryZh: '武勇 +14 · 野心 +6%',
-    summaryJa: '武勇 +14 · 野心 +6%',
+    labelZh: '峰值爆發態',
+    labelJa: 'ピーク出力',
+    summaryZh: 'VEL +14 · DRIFT +6%',
+    summaryJa: 'VEL +14 · DRIFT +6%',
     deltas: { valor: 14, ambition: 6 },
   },
   fierce: {
     key: 'fierce',
-    labelZh: '霸氣威壓',
-    labelJa: '覇気全開',
-    summaryZh: '統率 +10 · 武勇 +8 · 野心 +14%',
-    summaryJa: '統率 +10 · 武勇 +8 · 野心 +14%',
+    labelZh: '高壓聚焦態',
+    labelJa: '高圧フォーカス',
+    summaryZh: 'CMD +10 · VEL +8 · DRIFT +14%',
+    summaryJa: 'CMD +10 · VEL +8 · DRIFT +14%',
     deltas: { leadership: 10, valor: 8, ambition: 14 },
   },
   plot: {
     key: 'plot',
-    labelZh: '盤算模式',
-    labelJa: '策謀発動',
-    summaryZh: '知略 +10 · 野心 +15%',
-    summaryJa: '知略 +10 · 野心 +15%',
+    labelZh: '推演盤算中',
+    labelJa: '推演モード',
+    summaryZh: 'STR +10 · DRIFT +15%',
+    summaryJa: 'STR +10 · DRIFT +15%',
     deltas: { intellect: 10, ambition: 15 },
   },
   wink: {
     key: 'wink',
-    labelZh: '秘技彩蛋',
-    labelJa: '秘技・ウインク',
-    summaryZh: '知略 +8 · 政治 +8',
-    summaryJa: '知略 +8 · 政治 +8',
+    labelZh: '非對稱訊號',
+    labelJa: '非対称シグナル',
+    summaryZh: 'STR +8 · LEV +8',
+    summaryJa: 'STR +8 · LEV +8',
     deltas: { intellect: 8, politics: 8 },
   },
   calm: {
     key: 'calm',
-    labelZh: '冷靜軍師',
-    labelJa: '鉄壁の無表情',
-    summaryZh: '知略 +6',
-    summaryJa: '知略 +6',
+    labelZh: '零噪音穩定',
+    labelJa: '低ノイズ安定',
+    summaryZh: 'STR +6',
+    summaryJa: 'STR +6',
     deltas: { intellect: 6 },
   },
 };
@@ -105,46 +127,98 @@ function scoreOf(map: Map<string, number>, name: string): number {
   return map.get(name) ?? 0;
 }
 
+function radToDeg(rad: number): number {
+  return Math.round((rad * 180) / Math.PI);
+}
+
+function extractPose(
+  matrix: Matrix | null,
+  landmarks: NormalizedLandmark[],
+  videoWidth: number,
+  mirrored: boolean,
+): HeadPoseTelemetry | null {
+  // Approximate optical distance using canonical ~63mm inter-ocular spacing heuristic.
+  const leftEye = landmarks[468] ?? landmarks[33];
+  const rightEye = landmarks[473] ?? landmarks[263];
+  let distanceM = 0.65;
+  if (leftEye && rightEye && videoWidth > 0) {
+    const dx = (rightEye.x - leftEye.x) * videoWidth;
+    const dy = (rightEye.y - leftEye.y) * videoWidth * 0.75;
+    const ipdPx = Math.hypot(dx, dy);
+    if (ipdPx > 8) {
+      distanceM = Math.max(0.25, Math.min(2.4, (videoWidth * 0.058) / ipdPx));
+    }
+  }
+
+  if (!matrix?.data || matrix.data.length < 16) {
+    return { yaw: 0, pitch: 0, roll: 0, distanceM: Number(distanceM.toFixed(2)) };
+  }
+
+  // Column-major 4x4 matrix from MediaPipe Web Tasks
+  const m = matrix.data;
+  const r00 = m[0];
+  const r10 = m[1];
+  const r20 = m[2];
+  const r21 = m[6];
+  const r22 = m[10];
+
+  const sy = Math.hypot(r00, r10);
+  const pitch = radToDeg(Math.atan2(-r21, r22));
+  const yawRaw = radToDeg(Math.atan2(-r20, sy));
+  const rollRaw = radToDeg(Math.atan2(r10, r00));
+
+  return {
+    yaw: mirrored ? -yawRaw : yawRaw,
+    pitch,
+    roll: mirrored ? -rollRaw : rollRaw,
+    distanceM: Number(distanceM.toFixed(2)),
+  };
+}
+
 /**
- * Classifies live ARKit blendshape coefficients strictly from the current facial pose/expression.
- * Purely reactive AR filter — never infers real traits or identity.
+ * Runs a single FaceLandmarker pass returning 478 3D landmarks, head-pose telemetry,
+ * and reactive expression buff (strictly live pose/expression — never innate trait inference).
  */
-export function detectExpressionBuff(
+export function detectFaceLandmarkerFrame(
   landmarker: FaceLandmarker,
   video: HTMLVideoElement,
   timestampMs: number,
-): ExpressionBuff | null {
+  mirrored: boolean,
+): FaceLandmarkerFrame | null {
   if (!video.videoWidth || !video.videoHeight) return null;
   const result = landmarker.detectForVideo(video, timestampMs);
-  const categories = result.faceBlendshapes?.[0]?.categories;
-  if (!categories || !categories.length) return null;
+  const landmarks = result.faceLandmarks?.[0];
+  if (!landmarks || landmarks.length === 0) return null;
 
-  const scores = new Map<string, number>();
-  for (const cat of categories) {
-    scores.set(cat.categoryName, cat.score);
+  const matrix = result.facialTransformationMatrixes?.[0] ?? null;
+  const pose = extractPose(matrix, landmarks, video.videoWidth, mirrored);
+
+  let buff: ExpressionBuff | null = null;
+  const categories = result.faceBlendshapes?.[0]?.categories;
+  if (categories && categories.length) {
+    const scores = new Map<string, number>();
+    for (const cat of categories) scores.set(cat.categoryName, cat.score);
+    const smile = (scoreOf(scores, 'mouthSmileLeft') + scoreOf(scores, 'mouthSmileRight')) / 2;
+    const jawOpen = scoreOf(scores, 'jawOpen');
+    const browDown = (scoreOf(scores, 'browDownLeft') + scoreOf(scores, 'browDownRight')) / 2;
+    const browUp = scoreOf(scores, 'browInnerUp');
+    const blinkDiff = Math.abs(scoreOf(scores, 'eyeBlinkLeft') - scoreOf(scores, 'eyeBlinkRight'));
+
+    if (blinkDiff >= 0.48 && smile >= 0.16) buff = BUFF_TABLE.wink;
+    else if (jawOpen >= 0.36) buff = BUFF_TABLE.shock;
+    else if (smile >= 0.38) buff = BUFF_TABLE.smile;
+    else if (browDown >= 0.42) buff = BUFF_TABLE.fierce;
+    else if (browUp >= 0.46) buff = BUFF_TABLE.plot;
+    else buff = BUFF_TABLE.calm;
   }
 
-  const smile = (scoreOf(scores, 'mouthSmileLeft') + scoreOf(scores, 'mouthSmileRight')) / 2;
-  const jawOpen = scoreOf(scores, 'jawOpen');
-  const browDown = (scoreOf(scores, 'browDownLeft') + scoreOf(scores, 'browDownRight')) / 2;
-  const browUp = scoreOf(scores, 'browInnerUp');
-  const blinkDiff = Math.abs(scoreOf(scores, 'eyeBlinkLeft') - scoreOf(scores, 'eyeBlinkRight'));
-
-  if (blinkDiff >= 0.48 && smile >= 0.16) return BUFF_TABLE.wink;
-  if (jawOpen >= 0.36) return BUFF_TABLE.shock;
-  if (smile >= 0.38) return BUFF_TABLE.smile;
-  if (browDown >= 0.42) return BUFF_TABLE.fierce;
-  if (browUp >= 0.46) return BUFF_TABLE.plot;
-  return BUFF_TABLE.calm;
+  return { landmarks, matrix, pose, buff };
 }
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(v)));
 }
 
-/**
- * Returns a non-destructive derived profile with temporary expression buffs applied.
- */
 export function applyExpressionBuff(
   base: AppraisalProfile,
   buff: ExpressionBuff | null,

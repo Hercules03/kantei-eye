@@ -66,30 +66,30 @@ export function analyzeRoster(list: AppraisalProfile[], locale: Locale): TeamCov
   const avgAmbition = Math.round(ambSum / list.length);
 
   const labelZh: Record<StatKey, string> = {
-    leadership: '統率領隊',
-    valor: '武勇執行',
-    intellect: '知略軍師',
-    politics: '政治外交',
+    leadership: 'CMD 指揮',
+    valor: 'VEL 執行',
+    intellect: 'STR 推演',
+    politics: 'LEV 槓桿',
   };
   const labelJa: Record<StatKey, string> = {
-    leadership: '統率（リーダー）',
-    valor: '武勇（実行力）',
-    intellect: '知略（軍師）',
-    politics: '政治（外交調整）',
+    leadership: 'CMD 指揮',
+    valor: 'VEL 実行',
+    intellect: 'STR 戦略',
+    politics: 'LEV 交渉',
   };
 
   const callout =
     locale === 'ja'
       ? avgAmbition >= 72
-        ? `全員の野心平均 ${avgAmbition}%！謀反・独立リスク高め、待遇改善推奨。`
+        ? `平均 DRIFT ${avgAmbition}% — スピンアウト／離脱リスク高め。権限設計の見直し推奨。`
         : peaks[weakestKey] < 78
-          ? `チーム最弱は「${labelJa[weakestKey]}」（最高 ${peaks[weakestKey]}）。補強スカウト推奨！`
-          : `バランスの良い陣容（平均野心 ${avgAmbition}%）。即戦力クラス！`
+          ? `最小ベクトル「${labelJa[weakestKey]}」（最大 ${peaks[weakestKey]}）。補強推奨。`
+          : `四軸バランス良好（平均 DRIFT ${avgAmbition}%）。即投入レベル。`
       : avgAmbition >= 72
-        ? `全員平均野心 ${avgAmbition}%！小心隨時內訌／成隊齊齊跳槽！`
+        ? `平均 DRIFT ${avgAmbition}% — 團隊脫軌／單飛風險偏高，建議檢視激勵同舞台。`
         : peaks[weakestKey] < 78
-          ? `陣容最缺「${labelZh[weakestKey]}」（隊內最高僅 ${peaks[weakestKey]}），快啲再招攬大神！`
-          : `四維陣容好齊整（平均野心 ${avgAmbition}%），已經可以開新專案打天下！`;
+          ? `最弱軸「${labelZh[weakestKey]}」（隊內最高僅 ${peaks[weakestKey]}），出現明顯單點缺口。`
+          : `四軸編隊平衡（平均 DRIFT ${avgAmbition}%），具備高強度交付條件。`;
 
   return { count: list.length, peaks, avgs, weakestKey, avgAmbition, callout };
 }
@@ -121,8 +121,8 @@ export function compareDuo(a: AppraisalProfile, b: AppraisalProfile, locale: Loc
     )[0][0];
 
   const roleLabels: Record<Locale, Record<StatKey, string>> = {
-    zh: { leadership: '主君・領隊', valor: '王牌武將', intellect: '天才軍師', politics: '內政外交官' },
-    ja: { leadership: '主君・司令官', valor: 'エース武将', intellect: '天才軍師', politics: '外交・参謀' },
+    zh: { leadership: 'CMD 核心指揮', valor: 'VEL 交付引擎', intellect: 'STR 系統架構', politics: 'LEV 資源槓桿' },
+    ja: { leadership: 'CMD 指揮官', valor: 'VEL 実行エンジン', intellect: 'STR 設計参謀', politics: 'LEV 成長レバレッジ' },
   };
 
   const roleA = roleLabels[locale][topKey(a)];
@@ -132,15 +132,15 @@ export function compareDuo(a: AppraisalProfile, b: AppraisalProfile, locale: Loc
   const verdict =
     locale === 'ja'
       ? ambitionDelta >= 35
-        ? `野心差 ${ambitionDelta}%！「${higher}」が裏で実権を握る恐れあり。昇給か権限委譲で回避！`
+        ? `DRIFT 差 ${ambitionDelta}%。「${higher}」の独立ベクトルが強め。権限と裁量の再設計推奨。`
         : a.ambition.score >= 78 && b.ambition.score >= 78
-          ? '野心高め同士のダブルエース！組めば最強、喧嘩すれば即独立。'
-          : `好相性 ${synergy}%！お互いの弱点を補い合う黄金タッグ。`
+          ? '高 DRIFT 双核構成。整合すれば指数成長、衝突すれば即フォーク。'
+          : `補完シナジー ${synergy}%。盲点を消し合う高効率ペア。`
       : ambitionDelta >= 35
-        ? `野心相差 ${ambitionDelta}%！「${higher}」好可能會暗中奪權／單飛，記得早啲加人工穩住！`
+        ? `DRIFT 相差 ${ambitionDelta}%。「${higher}」脫軌／自立動能明顯偏高，記得對齊股權或自主空間。`
         : a.ambition.score >= 78 && b.ambition.score >= 78
-          ? '雙核超高野心！拍檔做野天下無敵，意見唔合隨時分拆兩間公司。'
-          : `相性 ${synergy}%！互補度夠高，屬於一拍即合嘅黃金拍檔。`;
+          ? '雙核超高 DRIFT！方向一致時爆發力驚人，分歧時隨時分拆做兩間公司。'
+          : `互補相性 ${synergy}%！兩者覆蓋範圍錯位互補，係高槓桿搭檔。`;
 
   return { synergy, ambitionDelta, roleA, roleB, verdict };
 }

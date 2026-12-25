@@ -17,6 +17,7 @@ interface FaceOverlayProps {
   isSearchingFace: boolean;
   isSaved?: boolean;
   onSaveRetainer?: () => void;
+  onHudTopChange?: (topPx: number) => void;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -35,6 +36,7 @@ export function FaceOverlay({
   isSearchingFace,
   isSaved,
   onSaveRetainer,
+  onHudTopChange,
 }: FaceOverlayProps) {
   const text = UI_TEXT[locale];
   const isWide = viewport.width >= 740 && viewport.width > viewport.height * 0.9;
@@ -55,10 +57,12 @@ export function FaceOverlay({
     const measure = () => {
       const rect = el.getBoundingClientRect();
       if (rect.height > 80) {
+        const top = Math.round(rect.top);
         setMeasuredRect({
-          top: Math.round(rect.top),
+          top,
           height: Math.round(rect.height),
         });
+        onHudTopChange?.(top);
       }
     };
     measure();
@@ -69,7 +73,7 @@ export function FaceOverlay({
       cancelAnimationFrame(rafId);
       observer.disconnect();
     };
-  }, [isWide, mobileExpanded, viewport.height, viewport.width]);
+  }, [isWide, mobileExpanded, viewport.height, viewport.width, onHudTopChange]);
 
   const activeFace =
     faces.find((f) => f.slotId === activeSlotId) ?? (faces.length > 0 ? faces[0] : null);

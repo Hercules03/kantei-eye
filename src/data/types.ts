@@ -100,8 +100,8 @@ export const STAT_META: Array<{
   labelZh: string;
   labelEn: string;
 }> = [
-  { key: 'leadership', labelZh: '統率', labelEn: 'Leadership' },
-  { key: 'valor', labelZh: '武勇', labelEn: 'Valor' },
-  { key: 'intellect', labelZh: '知略', labelEn: 'Intellect' },
-  { key: 'politics', labelZh: '政治', labelEn: 'Politics' },
+  { key: 'leadership', labelZh: '指揮', labelEn: 'CMD' },
+  { key: 'valor', labelZh: '執行', labelEn: 'VEL' },
+  { key: 'intellect', labelZh: '推演', labelEn: 'STR' },
+  { key: 'politics', labelZh: '槓桿', labelEn: 'LEV' },
 ];
