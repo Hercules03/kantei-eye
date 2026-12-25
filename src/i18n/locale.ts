@@ -43,6 +43,7 @@ export interface UiStrings {
   dockPresets: string;
   dockQuiz: string;
   dockImport: string;
+  dockCapture: string;
   hudAriaPrefix: string;
   overallLabel: string;
   overallTitle: string;
@@ -57,6 +58,8 @@ export interface UiStrings {
     random: string;
     quiz: string;
     json: string;
+    text: string;
+    github: string;
   };
   ambitionBadges: Record<AmbitionLevel, { main: string; en: string }>;
   closeAria: string;
@@ -75,6 +78,24 @@ export interface UiStrings {
   quizDefaultName: string;
   importEyebrow: string;
   importTitle: string;
+  importTabText: string;
+  importTabGithub: string;
+  importTabJson: string;
+  importTextNameLabel: string;
+  importTextNamePlaceholder: string;
+  importTextPlaceholder: string;
+  importTextHint: string;
+  importTextBtn: string;
+  importTextTooShort: string;
+  githubLabel: string;
+  githubPlaceholder: string;
+  githubHint: string;
+  githubBtn: string;
+  githubLoading: string;
+  githubInvalidUser: string;
+  githubNotFound: string;
+  githubRateLimit: string;
+  githubNetworkErr: string;
   importHint: string;
   importCopyBtn: string;
   importCopiedBtn: string;
@@ -91,6 +112,15 @@ export interface UiStrings {
   jsonFallbackTrait: string;
   jsonFallbackTraitDesc: string;
   jsonFallbackApt: string;
+  captureEyebrow: string;
+  captureTitle: string;
+  captureLoading: string;
+  captureError: string;
+  captureShareBtn: string;
+  captureDownloadBtn: string;
+  captureRetakeBtn: string;
+  captureHint: string;
+  exportFooterNote: string;
 }
 
 export const UI_TEXT: Record<Locale, UiStrings> = {
@@ -122,8 +152,9 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     demoTargetLabel: 'DEMO TARGET LOCKED',
     dockReroll: '再鑑定',
     dockPresets: '預設',
-    dockQuiz: '4題測驗',
+    dockQuiz: '測驗',
     dockImport: '匯入',
+    dockCapture: '影相',
     hudAriaPrefix: '鑑定結果',
     overallLabel: '潛力',
     overallTitle: '綜合上限潛力',
@@ -148,6 +179,8 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
       random: 'Reroll · 娛樂隨機',
       quiz: 'Quiz · 4題速測',
       json: 'JSON · 外部資料',
+      text: 'CV / Bio · 關鍵字估算',
+      github: 'GitHub · 公開數據',
     },
     ambitionBadges: {
       critical: { main: '極危 · 隨時自立', en: 'CRITICAL' },
@@ -169,8 +202,29 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     quizRestartBtn: '重來',
     quizPrevBtn: '上一題',
     quizDefaultName: '受鑑定者',
-    importEyebrow: 'Data Boundary · JSON 匯入',
-    importTitle: '駁入真實資料預覽',
+    importEyebrow: 'Data Boundary · 資料匯入',
+    importTitle: '貼文字 / GitHub / JSON 轉鑑定卡',
+    importTabText: 'CV / LinkedIn',
+    importTabGithub: 'GitHub',
+    importTabJson: 'JSON',
+    importTextNameLabel: '受鑑定者名稱（可留空自動抓第一行）',
+    importTextNamePlaceholder: '例如：Alex / 阿強',
+    importTextPlaceholder:
+      '貼上 LinkedIn About、CV 摘要或自我介紹（中/英/日文皆可）…\n例如：5+ years building TypeScript & AI agents, led team of 6 engineers, launched B2B SaaS platform, side project builder.',
+    importTextHint:
+      '100% 本地關鍵字 rubric 估算，資料唔會離開你部機；唔係 AI 讀心，純粹將文字經歷變成 RPG 能力卡。',
+    importTextBtn: '解析並套用到 HUD',
+    importTextTooShort: '文字太短啦，請貼至少 16 個字嘅經歷或簡介。',
+    githubLabel: 'GitHub Username 或 Profile URL',
+    githubPlaceholder: '例如：Hercules03 或 https://github.com/Hercules03',
+    githubHint:
+      '直接讀取 GitHub 公開 API（repos / stars / followers / languages），無需登入或 token。',
+    githubBtn: '讀取 GitHub 並鑑定',
+    githubLoading: '讀取緊公開數據…',
+    githubInvalidUser: '無效 GitHub username。請輸入英數或連字號帳號名。',
+    githubNotFound: '搵唔到呢個 GitHub 帳號，請檢查拼法。',
+    githubRateLimit: 'GitHub 公開 API 暫時超過次數上限，請遲啲再試或用 CV 貼文模式。',
+    githubNetworkErr: '未能連線到 GitHub API，請檢查網絡後再試。',
     importHint:
       '未來將 CV、GitHub、Team Skill Matrix 轉成同一個 JSON schema，HUD 唔洗改任何 code 就可以即插即用。',
     importCopyBtn: '複製 JSON',
@@ -188,6 +242,15 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     jsonFallbackTrait: '潛力未覺醒',
     jsonFallbackTraitDesc: '由外部 JSON / Team Profile 匯入嘅數值。',
     jsonFallbackApt: '適性',
+    captureEyebrow: 'Synth Hologram Card · PNG Export',
+    captureTitle: '全息鑑定卡已合成',
+    captureLoading: '合成緊 1080×1350 高清 PNG…',
+    captureError: '生成 PNG 失敗，請再試一次。',
+    captureShareBtn: '直接分享',
+    captureDownloadBtn: '下載 PNG',
+    captureRetakeBtn: '再影一張',
+    captureHint: '手機可按「直接分享」send 畀 friend 或長按圖片儲存相簿。',
+    exportFooterNote: '娛樂原型 · 非人面分析',
   },
   ja: {
     htmlLang: 'ja',
@@ -217,8 +280,9 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     demoTargetLabel: 'DEMO 対象ロック完了',
     dockReroll: '再鑑定',
     dockPresets: 'キャラ',
-    dockQuiz: '4問診断',
-    dockImport: 'JSON取込',
+    dockQuiz: '診断',
+    dockImport: '取込',
+    dockCapture: '撮影',
     hudAriaPrefix: '鑑定結果',
     overallLabel: '潜在',
     overallTitle: '総合潜在能力',
@@ -243,6 +307,8 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
       random: 'Reroll · ランダム鑑定',
       quiz: 'Quiz · 4問スピード診断',
       json: 'JSON · 外部データ',
+      text: 'CV / Bio · テキスト推定',
+      github: 'GitHub · 公開データ',
     },
     ambitionBadges: {
       critical: { main: '危険 · 独立秒読み', en: 'CRITICAL' },
@@ -264,8 +330,29 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     quizRestartBtn: 'やり直す',
     quizPrevBtn: '前の質問',
     quizDefaultName: '被鑑定者',
-    importEyebrow: 'Data Boundary · JSON取込',
-    importTitle: '実データ連携プレビュー',
+    importEyebrow: 'Data Boundary · データ取込',
+    importTitle: 'テキスト / GitHub / JSON から鑑定',
+    importTabText: 'CV / LinkedIn',
+    importTabGithub: 'GitHub',
+    importTabJson: 'JSON',
+    importTextNameLabel: '被鑑定者の名前（空欄なら先頭行から自動抽出）',
+    importTextNamePlaceholder: '例：タロウ / Alex',
+    importTextPlaceholder:
+      'LinkedIn の自己紹介や職務経歴書を貼り付け（日・英・中OK）…\n例：5年以上の TypeScript / AI 開発経験、6名チームのリーダー、B2B SaaS 立ち上げ、個人開発あり。',
+    importTextHint:
+      '100% 端末内のキーワード基準で算出するため、入力文は外部送信されません。',
+    importTextBtn: '解析して HUD に反映',
+    importTextTooShort: 'テキストが短すぎます。16文字以上の経歴や紹介文を貼り付けてください。',
+    githubLabel: 'GitHub ユーザー名 または URL',
+    githubPlaceholder: '例：Hercules03 または https://github.com/Hercules03',
+    githubHint:
+      'GitHub 公開 API（repos / stars / followers / languages）から直接取得します。ログイン不要。',
+    githubBtn: 'GitHub を読み込んで鑑定',
+    githubLoading: '公開データを取得中…',
+    githubInvalidUser: '無効な GitHub ユーザー名です。英数字・ハイフンで入力してください。',
+    githubNotFound: '該当する GitHub アカウントが見つかりませんでした。',
+    githubRateLimit: 'GitHub 公開 API の上限に達しました。時間を置くかテキスト貼付をご利用ください。',
+    githubNetworkErr: 'GitHub API へ接続できませんでした。通信環境をご確認ください。',
     importHint:
       '将来は履歴書・GitHub・スキル表を同じ JSON スキーマへ変換するだけで、HUD 無改修のまま接続できます。',
     importCopyBtn: 'JSONをコピー',
@@ -283,5 +370,14 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     jsonFallbackTrait: '潜在能力・未覚醒',
     jsonFallbackTraitDesc: '外部 JSON / チームプロフィールから取り込まれた数値です。',
     jsonFallbackApt: '適性',
+    captureEyebrow: 'Synth Hologram Card · PNG出力',
+    captureTitle: 'ホログラム鑑定カード生成完了',
+    captureLoading: '1080×1350 高画質 PNG を合成中…',
+    captureError: 'PNG の生成に失敗しました。もう一度お試しください。',
+    captureShareBtn: 'そのまま共有',
+    captureDownloadBtn: 'PNGを保存',
+    captureRetakeBtn: '撮り直す',
+    captureHint: 'スマホでは「そのまま共有」または画像を長押しして写真アプリへ保存できます。',
+    exportFooterNote: 'エンタメ試作 · 顔診断なし',
   },
 };

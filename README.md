@@ -17,6 +17,8 @@ Built as a **fun live-camera prototype** with a clean `AppraisalProvider` data b
   - **Mini-Quiz (4題測驗):** Generate a stat card from 4 quick answers.
   - **Import JSON (匯入):** Paste/edit/export any `AppraisalProfile` JSON to preview future real-data integrations.
 - **Demo Mode (演示模式):** Test and showcase the animated HUD without camera access.
+- **CV / LinkedIn Text & GitHub Parser:** Paste resume/bio text locally (zero API key, keyword rubric with transparent signal badges) or enter a public GitHub username to fetch repos/stars/followers/languages into an `AppraisalProfile`.
+- **One-Tap Synth Hologram Card PNG Export (`1080×1350`):** Composites the live camera frame (or demo grid) + face reticle + full hologram card directly via Canvas 2D, with native Web Share API support on mobile and PNG download fallback.
 - **Bilingual Switch (`繁中 / EN` ↔ `日本語`):** One-tap top-bar toggle switches all UI chrome, presets, randomizer taglines, and the 4-question quiz into anime-authentic Japanese (`統率・武勇・知略・政治・野心・歩兵/騎兵/弓兵/魔法兵`).
 - **Mobile-Ready:** Supports front/rear camera switching, safe-area insets, `100dvh`, touch-optimized controls, and HTTPS dev mode for LAN phone testing.
 

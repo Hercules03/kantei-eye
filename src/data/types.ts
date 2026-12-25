@@ -28,12 +28,12 @@ export interface AmbitionRisk {
   badgeLabelEn: string;
 }
 
-export type ProfileSource = 'preset' | 'random' | 'quiz' | 'json';
+export type ProfileSource = 'preset' | 'random' | 'quiz' | 'json' | 'text' | 'github';
 
 /**
  * Clean data boundary between the camera/HUD layer and any appraisal data source.
  * v0.1 uses Preset / Random / Quiz / JSON.
- * Future versions can feed CV rubrics, GitHub stats, or team profiles directly here.
+ * v0.2 adds local CV/LinkedIn text parsing and public GitHub profile mapping.
  */
 export interface AppraisalProfile {
   id: string;
@@ -42,6 +42,8 @@ export interface AppraisalProfile {
   titleEn: string;
   source: ProfileSource;
   sourceLabel: string;
+  /** Optional transparent breakdown signals (e.g., detected CV/GitHub keywords). */
+  signals?: string[];
   /** Optional archetype badge or specialty note. */
   rareTrait: {
     nameZh: string;

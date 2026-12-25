@@ -50,6 +50,15 @@ export function AppraisalHud({ profile, locale, scanKey, compact = false }: Appr
               <span>{profile.titleZh}</span>
               <span className="hud-title-en">{profile.titleEn}</span>
             </p>
+            {profile.signals && profile.signals.length > 0 && !compact && (
+              <div className="signal-row" aria-label="Detected signals">
+                {profile.signals.slice(0, 5).map((sig) => (
+                  <span className="signal-chip" key={sig}>
+                    {sig}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
           <div className={`overall-badge ${rankClass(overallRank)}`} title={text.overallTitle}>
             <span className="overall-label">{text.overallLabel}</span>

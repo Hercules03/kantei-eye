@@ -11,6 +11,7 @@ import {
   Users,
   Eye,
 } from 'lucide-react';
+import { CaptureModal } from './components/CaptureModal';
 import { FaceOverlay } from './components/FaceOverlay';
 import { ImportModal } from './components/ImportModal';
 import { PresetModal } from './components/PresetModal';
@@ -27,6 +28,7 @@ import {
   UI_TEXT,
   type Locale,
 } from './i18n/locale';
+import { renderAppraisalCardPng } from './lib/exportCard';
 import {
   getFaceDetector,
   pickPrimaryFace,
@@ -35,7 +37,7 @@ import {
 } from './lib/faceTracker';
 
 type StageMode = 'idle' | 'demo' | 'camera';
-type ActiveModal = 'none' | 'presets' | 'quiz' | 'import';
+type ActiveModal = 'none' | 'presets' | 'quiz' | 'import' | 'capture';
 
 export function App() {
   const [locale, setLocale] = useState<Locale>(() => getInitialLocale());
@@ -46,6 +48,9 @@ export function App() {
   const [profile, setProfile] = useState<AppraisalProfile>(() => getPresetProfiles(getInitialLocale())[0]);
   const [scanKey, setScanKey] = useState<string>(() => getPresetProfiles(getInitialLocale())[0].id);
   const [activeModal, setActiveModal] = useState<ActiveModal>('none');
+  const [captureBlob, setCaptureBlob] = useState<Blob | null>(null);
+  const [captureLoading, setCaptureLoading] = useState(false);
+  const [captureError, setCaptureError] = useState<string | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [trackerStatus, setTrackerStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [viewport, setViewport] = useState(() => ({
@@ -288,6 +293,28 @@ export function App() {
     setStageMode('demo');
   };
 
+  const handleCaptureCard = async () => {
+    setCaptureBlob(null);
+    setCaptureError(null);
+    setCaptureLoading(true);
+    setActiveModal('capture');
+    try {
+      const blob = await renderAppraisalCardPng({
+        profile,
+        locale,
+        video: stageMode === 'camera' ? videoRef.current : null,
+        mirrored: mirroredRef.current,
+        faceBox,
+        viewport,
+      });
+      setCaptureBlob(blob);
+    } catch {
+      setCaptureError(UI_TEXT[locale].captureError);
+    } finally {
+      setCaptureLoading(false);
+    }
+  };
+
   return (
     <main className="app-shell">
       {/* Camera Video Layer */}
@@ -457,6 +484,14 @@ export function App() {
               <FileJson2 size={17} />
               <span>{text.dockImport}</span>
             </button>
+            <button
+              type="button"
+              className="dock-btn dock-btn--accent"
+              onClick={() => void handleCaptureCard()}
+            >
+              <Camera size={17} />
+              <span>{text.dockCapture}</span>
+            </button>
           </nav>
         </>
       )}
@@ -493,6 +528,16 @@ export function App() {
             applyProfile(next);
             setActiveModal('none');
           }}
+        />
+      )}
+      {activeModal === 'capture' && (
+        <CaptureModal
+          locale={locale}
+          profileName={profile.name}
+          blob={captureBlob}
+          loading={captureLoading}
+          error={captureError}
+          onClose={() => setActiveModal('none')}
         />
       )}
     </main>
