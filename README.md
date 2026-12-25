@@ -8,17 +8,15 @@ Built as a **fun live-camera prototype** with a clean `AppraisalProvider` data b
 
 > **Privacy & Honesty Note:** Face detection (via MediaPipe Tasks Vision) runs **100% locally in your browser** solely to anchor the floating HUD. This app does **not** infer real personality, intellect, or ambition from a person's face.
 
-## Features (v0.3)
+## Features (v0.4)
 
-- **PWA Installable (`manifest.webmanifest` + Service Worker + Icons):** Add to Home Screen on iPhone/Android for full-screen standalone AR framing without the browser URL bar.
-- **Multi-Face Tap-to-Switch & Appraisal SFX:** Detects up to 4 faces in live camera (or up to 8 in uploaded photos) with ephemeral slot tracking — tap any secondary reticle to switch focus, paired with Web Audio API lock-on / reroll / shutter chimes.
-- **Static Photo Upload Appraisal:** Upload any group or portrait photo to detect faces locally (`IMAGE` mode), appraise each person, and export a real-photo hologram PNG.
-- **SR / SSR Rarity Polish & Haptics:** Overall `S` cards trigger gold shimmer frames and subtle vibration patterns on supported phones; overall `A` gets radiant cyan SR framing.
-- **Share Link & Offline QR Code:** Zero-backend `#card=...` URL hash encoding with offline QR generation (`qrcode`) so friends can open your exact card instantly.
-- **Retainer Roster & Duo Compare:** Save retainers to `localStorage` with 4-axis team coverage & gap callouts; compare any two cards for Synergy %, role pairing, and betrayal-risk delta.
-- **CV / LinkedIn, JD × CV Match, GitHub Parser & Bio Export:** Parse resume text, compare JD vs CV skill gaps, fetch public GitHub stats, and export GitHub README Markdown + LinkedIn intro blurbs.
-- **One-Tap Synth Hologram Card PNG Export (`1080×1350`):** Canvas 2D compositor supporting live camera, uploaded photos, and Demo grid, with mobile Web Share API and PNG download.
-- **Bilingual Switch (`繁中 / EN` ↔ `日本語`)** and compact expandable mobile HUD (2×2 mini bars by default so faces stay unobstructed).
+- **PDF CV Upload & Skill Gap Action Plan:** Lazy-loads `pdfjs-dist` locally in the browser to extract text from resume PDFs right into **CV** or **JD × CV** tabs, producing concrete upgrade steps for missing skills.
+- **Team CSV Batch Import & 4-Axis Radar Chart:** Import team skill matrices (EN/ZH/JA headers) into the Roster to inspect Team Peak vs. Team Average and bus-factor gaps via pure SVG radar.
+- **Interview Scorecard (1–5 Rubric):** Score candidates quickly inside **名冊 → 評分表** and copy Notion/Jira/Plane-ready Markdown or save straight to the Roster.
+- **vCard Business Card QR + Live Conference QR Badge Scanner:** Toggle between `#card=` Appraisal QR and standard `BEGIN:VCARD` contact QR (with `.vcf` download); live camera **掃 QR 證** pill scans shared badges via pure-JS `jsQR` (works on iPhone Safari, zero face recognition).
+- **Optional BYOK AI Parser (`AI (BYOK)`):** Bring your own Gemini or OpenAI API key (stored solely in local browser storage, direct browser call) to evaluate messy resumes/READMEs and generate 3 tailored interview questions.
+- **Live Expression Buff AR Filter (`FaceLandmarker`):** Lazy-loaded opt-in camera filter reacting playfully to smiles, jaw-open, brows, wink, and neutral poses (non-destructive overlay).
+- **PWA Installable**, **Multi-Face Tap-to-Switch**, **Web Audio SFX**, **SSR/SR Rarity Effects**, **Duo Compare**, **PNG Card Export (`1080×1350`)**, **GitHub/Bio Markdown Export**, and **`繁中 / EN` ↔ `日本語`**.
 
 ## Quick Start
 

@@ -222,6 +222,17 @@ export function AppraisalHud({
               <p className="trait-desc">{profile.rareTrait.description}</p>
             </div>
 
+            {profile.actionPlan && profile.actionPlan.length > 0 && (
+              <div className="action-plan-box">
+                <div className="action-plan-title">{text.actionPlanTitle}</div>
+                <ul className="action-plan-list">
+                  {profile.actionPlan.slice(0, 3).map((item, idx) => (
+                    <li key={`${idx}-${item.slice(0, 12)}`}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {onSaveRetainer && (
               <button
                 type="button"

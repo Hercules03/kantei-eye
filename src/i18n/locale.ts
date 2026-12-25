@@ -48,6 +48,43 @@ export interface UiStrings {
   exprBtnOff: string;
   exprBtnLoading: string;
   exprBtnError: string;
+  qrScanBtn: string;
+  qrScanActive: string;
+  qrBadgeLoaded: string;
+  pdfUploadBtn: string;
+  pdfReading: string;
+  pdfErr: string;
+  actionPlanTitle: string;
+  rosterTabScorecard: string;
+  csvImportBtn: string;
+  csvErrorFormat: string;
+  csvImportedToast: (count: number) => string;
+  scorecardRoleLabel: string;
+  scorecardNotesLabel: string;
+  scorecardNotesPlaceholder: string;
+  scorecardSaveBtn: string;
+  scorecardCopyMdBtn: string;
+  scorecardCopiedBtn: string;
+  importTabAi: string;
+  aiProviderLabel: string;
+  aiKeyLabel: string;
+  aiKeyPlaceholder: string;
+  aiModelLabel: string;
+  aiClearKeyBtn: string;
+  aiHint: string;
+  aiBtn: string;
+  aiLoading: string;
+  aiMissingKey: string;
+  aiRequestErr: string;
+  aiParseErr: string;
+  qrModeCard: string;
+  qrModeVcard: string;
+  vcardDownloadBtn: string;
+  vcardOrgLabel: string;
+  vcardTitleLabel: string;
+  vcardEmailLabel: string;
+  vcardUrlLabel: string;
+  vcardGithubLabel: string;
   errNoGetUserMedia: string;
   errPermissionDenied: string;
   errNoCamera: string;
@@ -108,6 +145,9 @@ export interface UiStrings {
     text: string;
     github: string;
     jd: string;
+    csv: string;
+    scorecard: string;
+    ai: string;
   };
   ambitionBadges: Record<AmbitionLevel, { main: string; en: string }>;
   closeAria: string;
@@ -206,6 +246,43 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     exprBtnOff: '表情 Buff',
     exprBtnLoading: '載入表情模型…',
     exprBtnError: '表情模型失敗',
+    qrScanBtn: '掃 QR 證',
+    qrScanActive: '對準 QR 證…',
+    qrBadgeLoaded: '已載入 QR 授權 Profile',
+    pdfUploadBtn: '上傳 PDF CV',
+    pdfReading: '解析 PDF 中…',
+    pdfErr: '未能讀取 PDF 文字（掃描圖片 PDF 暫不支援）。',
+    actionPlanTitle: '升級行動 / 面試建議',
+    rosterTabScorecard: '評分表',
+    csvImportBtn: '匯入 CSV 團隊',
+    csvErrorFormat: 'CSV 格式錯誤：需要表頭（至少要有 name / 姓名）及至少一行成員資料。',
+    csvImportedToast: (count) => `已批次匯入 ${count} 位團隊成員`,
+    scorecardRoleLabel: '職位 / Role',
+    scorecardNotesLabel: '風險與亮點備註',
+    scorecardNotesPlaceholder: '記錄面試觀察、強弱項或 follow-up 問題…',
+    scorecardSaveBtn: '生成卡並收編',
+    scorecardCopyMdBtn: '複製 Markdown',
+    scorecardCopiedBtn: '已複製',
+    importTabAi: 'AI (BYOK)',
+    aiProviderLabel: 'AI Provider',
+    aiKeyLabel: 'API Key（僅儲於你嘅瀏覽器）',
+    aiKeyPlaceholder: '貼上 Gemini 或 OpenAI API Key',
+    aiModelLabel: 'Model',
+    aiClearKeyBtn: '清除 Key',
+    aiHint: '完全直接由你部機呼叫 API，唔經過任何後端；Key 可隨時清除。會一併產生 3 條面試追問。',
+    aiBtn: 'AI 深度解析',
+    aiLoading: 'AI 解析中…',
+    aiMissingKey: '請先輸入 API Key。',
+    aiRequestErr: 'AI API 呼叫失敗，請檢查 Key、CORS 或額度。',
+    aiParseErr: 'AI 回傳格式未能解析為 JSON。',
+    qrModeCard: '鑑定卡 QR',
+    qrModeVcard: 'vCard 名片',
+    vcardDownloadBtn: '下載 .vcf',
+    vcardOrgLabel: '公司 / 組織',
+    vcardTitleLabel: '職稱',
+    vcardEmailLabel: 'Email',
+    vcardUrlLabel: 'LinkedIn / 網站',
+    vcardGithubLabel: 'GitHub',
     errNoGetUserMedia:
       '瀏覽器未能開啟鏡頭。手機測試請用 HTTPS（npm run dev:mobile）並喺 Safari/Chrome 授權鏡頭。',
     errPermissionDenied: '鏡頭權限被拒絕。請喺瀏覽器設定允許鏡頭，或者先玩「演示模式 Demo」。',
@@ -277,6 +354,9 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
       text: 'CV / Bio · 關鍵字估算',
       github: 'GitHub · 公開數據',
       jd: 'JD × CV · 崗位適性',
+      csv: 'CSV · 團隊批次',
+      scorecard: 'Scorecard · 面試評分',
+      ai: 'AI (BYOK) · 深度解析',
     },
     ambitionBadges: {
       critical: { main: '極危 · 隨時自立', en: 'CRITICAL' },
@@ -382,6 +462,43 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     exprBtnOff: '表情バフ',
     exprBtnLoading: 'モデル読込中…',
     exprBtnError: '読込失敗',
+    qrScanBtn: 'QR証スキャン',
+    qrScanActive: 'QR証をかざす…',
+    qrBadgeLoaded: 'QR 公開プロフィール読込完了',
+    pdfUploadBtn: 'PDF 履歴書読込',
+    pdfReading: 'PDF 解析中…',
+    pdfErr: 'PDF からテキストを抽出できませんでした（スキャン画像 PDF は非対応）。',
+    actionPlanTitle: '強化プラン / 面接質問',
+    rosterTabScorecard: '評価表',
+    csvImportBtn: 'CSV チーム取込',
+    csvErrorFormat: 'CSV 形式エラー：ヘッダー（name / 名前 必須）と1行以上のデータが必要です。',
+    csvImportedToast: (count) => `${count} 名のチームデータを一括取込しました`,
+    scorecardRoleLabel: '職種 / Role',
+    scorecardNotesLabel: '所見・リスクメモ',
+    scorecardNotesPlaceholder: '面接での強み・懸念点・次回確認事項…',
+    scorecardSaveBtn: '生成して名簿登録',
+    scorecardCopyMdBtn: 'Markdownコピー',
+    scorecardCopiedBtn: 'コピー済',
+    importTabAi: 'AI (BYOK)',
+    aiProviderLabel: 'AI Provider',
+    aiKeyLabel: 'API Key（端末内のみ保存）',
+    aiKeyPlaceholder: 'Gemini / OpenAI の API Key を入力',
+    aiModelLabel: 'モデル',
+    aiClearKeyBtn: 'Key削除',
+    aiHint: 'バックエンド不要でブラウザから直接 API を呼び出します。面接質問3件も同時生成。',
+    aiBtn: 'AI 詳細解析',
+    aiLoading: 'AI 解析中…',
+    aiMissingKey: 'API Key を入力してください。',
+    aiRequestErr: 'AI API 呼び出しに失敗しました。Key・CORS・上限を確認してください。',
+    aiParseErr: 'AI の応答を JSON として解析できませんでした。',
+    qrModeCard: '鑑定カード QR',
+    qrModeVcard: 'vCard 名刺',
+    vcardDownloadBtn: '.vcf 保存',
+    vcardOrgLabel: '会社 / 組織',
+    vcardTitleLabel: '役職',
+    vcardEmailLabel: 'Email',
+    vcardUrlLabel: 'LinkedIn / Web',
+    vcardGithubLabel: 'GitHub',
     errNoGetUserMedia:
       'カメラを起動できませんでした。スマホ確認は HTTPS（npm run dev:mobile）でアクセスして権限を許可してください。',
     errPermissionDenied: 'カメラ権限が拒否されました。ブラウザ設定で許可するか、デモをお試しください。',
@@ -453,6 +570,9 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
       text: 'CV / Bio · テキスト推定',
       github: 'GitHub · 公開データ',
       jd: 'JD × CV · 職務適合度',
+      csv: 'CSV · チーム一括',
+      scorecard: 'Scorecard · 面接評価',
+      ai: 'AI (BYOK) · 詳細解析',
     },
     ambitionBadges: {
       critical: { main: '危険 · 独立秒読み', en: 'CRITICAL' },

@@ -7,6 +7,7 @@ import {
   Globe,
   ImagePlus,
   ListChecks,
+  QrCode,
   Smile,
   Sparkles,
   SwitchCamera,
@@ -41,6 +42,7 @@ import {
   getFaceLandmarker,
   type ExpressionBuff,
 } from './lib/expressionBuff';
+import { scanQrBadgeFromVideo } from './lib/qrScanner';
 import {
   detectFaces,
   detectFacesInImage,
@@ -97,7 +99,10 @@ export function App() {
   const [exprEnabled, setExprEnabled] = useState(false);
   const [exprStatus, setExprStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [activeBuff, setActiveBuff] = useState<ExpressionBuff | null>(null);
+  const [qrScanEnabled, setQrScanEnabled] = useState(false);
   const lastExprTimeRef = useRef<number>(0);
+  const lastQrScanTimeRef = useRef<number>(0);
+  const lastQrPayloadRef = useRef<string>('');
   const [viewport, setViewport] = useState(() => ({
     width: window.innerWidth,
     height: window.innerHeight,
@@ -485,6 +490,24 @@ export function App() {
     setRoster((prev) => prev.filter((item) => item.id !== id));
   };
 
+  const handleBatchImportRoster = (profiles: AppraisalProfile[]) => {
+    setRoster((prev) => {
+      let next = prev;
+      for (const p of profiles) {
+        next = upsertRetainer(next, p);
+      }
+      return next;
+    });
+    playLockOnSfx(sfxEnabled);
+    showToast(text.csvImportedToast(profiles.length));
+  };
+
+  const handleSaveSpecificRetainer = (target: AppraisalProfile) => {
+    setRoster((prev) => upsertRetainer(prev, target));
+    playLockOnSfx(sfxEnabled);
+    showToast(text.savedToast);
+  };
+
   const isCurrentSaved = roster.some((item) => item.id === profile.id || item.name === profile.name);
 
   const handleReroll = () => {
@@ -557,6 +580,40 @@ export function App() {
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [stageMode, exprEnabled]);
+
+  // Live Conference QR Badge scanner loop (pure-JS jsQR, ~3.5 FPS so mobile stays cool).
+  useEffect(() => {
+    if (stageMode !== 'camera' || !qrScanEnabled) {
+      lastQrPayloadRef.current = '';
+      return;
+    }
+
+    let cancelled = false;
+    let rafId = 0;
+
+    const loop = (now: number) => {
+      if (cancelled) return;
+      const video = videoRef.current;
+      if (video && video.readyState >= 2 && now - lastQrScanTimeRef.current >= 280) {
+        lastQrScanTimeRef.current = now;
+        const found = scanQrBadgeFromVideo(video, locale);
+        if (found?.profile && found.raw && found.raw !== lastQrPayloadRef.current) {
+          lastQrPayloadRef.current = found.raw;
+          applyProfile(found.profile, 'lock');
+          setQrScanEnabled(false);
+          showToast(UI_TEXT[locale].qrBadgeLoaded);
+          return;
+        }
+      }
+      rafId = requestAnimationFrame(loop);
+    };
+    rafId = requestAnimationFrame(loop);
+
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [stageMode, qrScanEnabled, locale]);
 
   const handleCaptureCard = async () => {
     playCaptureSfx(sfxEnabled);
@@ -750,27 +807,38 @@ export function App() {
         </div>
       )}
 
-      {/* Expression Buff floating pill (keeps mobile camera top bar uncrowded) */}
+      {/* Floating camera mode toggles (Expression Buff + Conference QR Badge scanner) */}
       {stageMode === 'camera' && (
-        <button
-          type="button"
-          className={`expr-pill ${exprEnabled ? 'is-on' : ''} ${exprStatus === 'error' ? 'is-error' : ''}`}
-          aria-pressed={exprEnabled}
-          onClick={() => setExprEnabled((prev) => !prev)}
-        >
-          <Smile size={14} />
-          <span>
-            {!exprEnabled
-              ? text.exprBtnOff
-              : exprStatus === 'loading'
-                ? text.exprBtnLoading
-                : exprStatus === 'error'
-                  ? text.exprBtnError
-                  : activeBuff
-                    ? `${locale === 'ja' ? activeBuff.labelJa : activeBuff.labelZh} · ${locale === 'ja' ? activeBuff.summaryJa : activeBuff.summaryZh}`
-                    : text.exprBtnOff}
-          </span>
-        </button>
+        <div className="camera-pills-row">
+          <button
+            type="button"
+            className={`expr-pill ${exprEnabled ? 'is-on' : ''} ${exprStatus === 'error' ? 'is-error' : ''}`}
+            aria-pressed={exprEnabled}
+            onClick={() => setExprEnabled((prev) => !prev)}
+          >
+            <Smile size={14} />
+            <span>
+              {!exprEnabled
+                ? text.exprBtnOff
+                : exprStatus === 'loading'
+                  ? text.exprBtnLoading
+                  : exprStatus === 'error'
+                    ? text.exprBtnError
+                    : activeBuff
+                      ? `${locale === 'ja' ? activeBuff.labelJa : activeBuff.labelZh} · ${locale === 'ja' ? activeBuff.summaryJa : activeBuff.summaryZh}`
+                      : text.exprBtnOff}
+            </span>
+          </button>
+          <button
+            type="button"
+            className={`expr-pill ${qrScanEnabled ? 'is-qr-on' : ''}`}
+            aria-pressed={qrScanEnabled}
+            onClick={() => setQrScanEnabled((prev) => !prev)}
+          >
+            <QrCode size={14} />
+            <span>{qrScanEnabled ? text.qrScanActive : text.qrScanBtn}</span>
+          </button>
+        </div>
       )}
 
       {/* Photo Loading Pill */}
@@ -881,6 +949,8 @@ export function App() {
             setActiveModal('none');
           }}
           onDeleteRetainer={handleDeleteRetainer}
+          onBatchImport={handleBatchImportRoster}
+          onSaveProfile={handleSaveSpecificRetainer}
         />
       )}
       {activeModal === 'quiz' && (

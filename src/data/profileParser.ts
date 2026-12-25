@@ -1,4 +1,5 @@
 import { UI_TEXT, type Locale } from '../i18n/locale';
+import { buildSkillGapPlan } from './careerTools';
 import { getAmbitionBadge, getAmbitionLevel, getRank } from './providers';
 import type { AppraisalProfile, AptitudeItem, Rank, StatKey } from './types';
 
@@ -596,6 +597,7 @@ export function parseJdMatchProfile(
       source: 'jd',
       sourceLabel: ui.sourceLabels.jd,
       signals,
+      actionPlan: buildSkillGapPlan(missing, locale),
       ambition: {
         score: ambitionScore,
         tagline:

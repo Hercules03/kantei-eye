@@ -13,6 +13,12 @@ import {
   BookmarkCheck,
   Image as ImageIcon,
 } from 'lucide-react';
+import {
+  buildVCardString,
+  loadVCardFields,
+  saveVCardFields,
+  type VCardFields,
+} from '../data/careerTools';
 import type { AppraisalProfile } from '../data/types';
 import { UI_TEXT, type Locale } from '../i18n/locale';
 import { buildLinkedInBlurb, buildMarkdownBio } from '../lib/bioExport';
@@ -48,6 +54,8 @@ export function CaptureModal({
 }: CaptureModalProps) {
   const ui = UI_TEXT[locale];
   const [tab, setTab] = useState<CaptureTab>('png');
+  const [qrMode, setQrMode] = useState<'card' | 'vcard'>('card');
+  const [vcard, setVcard] = useState<VCardFields>(() => loadVCardFields(profile.name));
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [shareUrl, setShareUrl] = useState<string>('');
@@ -68,9 +76,12 @@ export function CaptureModal({
   useEffect(() => {
     if (tab !== 'qr') return;
     let active = true;
-    const url = buildShareUrl(profile);
-    setShareUrl(url);
-    void generateQrDataUrl(url)
+    const payload =
+      qrMode === 'vcard'
+        ? buildVCardString(vcard, profile)
+        : buildShareUrl(profile);
+    if (qrMode === 'card') setShareUrl(payload);
+    void generateQrDataUrl(payload)
       .then((dataUrl) => {
         if (active) setQrDataUrl(dataUrl);
       })
@@ -78,7 +89,21 @@ export function CaptureModal({
     return () => {
       active = false;
     };
-  }, [tab, profile]);
+  }, [tab, qrMode, vcard, profile]);
+
+  const handleDownloadVcf = () => {
+    saveVCardFields(vcard);
+    const vcf = buildVCardString(vcard, profile);
+    const blobObj = new Blob([vcf], { type: 'text/vcard;charset=utf-8' });
+    const url = URL.createObjectURL(blobObj);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${(vcard.name || profile.name).replace(/[^\p{L}\p{N}_-]+/gu, '-')}.vcf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
 
   const canNativeShare = (() => {
     if (!blob || typeof navigator === 'undefined' || !navigator.canShare) return false;
@@ -224,6 +249,23 @@ export function CaptureModal({
 
           {tab === 'qr' && (
             <div className="qr-panel">
+              <div className="segmented-toggle">
+                <button
+                  type="button"
+                  className={`seg-btn ${qrMode === 'card' ? 'is-active' : ''}`}
+                  onClick={() => setQrMode('card')}
+                >
+                  {ui.qrModeCard}
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn ${qrMode === 'vcard' ? 'is-active' : ''}`}
+                  onClick={() => setQrMode('vcard')}
+                >
+                  {ui.qrModeVcard}
+                </button>
+              </div>
+
               {qrDataUrl ? (
                 <div className="qr-frame">
                   <img src={qrDataUrl} alt="Share QR code" className="qr-img" />
@@ -231,20 +273,88 @@ export function CaptureModal({
               ) : (
                 <Loader2 size={26} className="spin" />
               )}
-              <p className="field-hint capture-hint">{ui.qrHint}</p>
+
+              {qrMode === 'vcard' && (
+                <div className="vcard-grid">
+                  <input
+                    type="text"
+                    className="text-input"
+                    placeholder={ui.vcardOrgLabel}
+                    value={vcard.org}
+                    onChange={(e) => {
+                      const next = { ...vcard, org: e.target.value };
+                      setVcard(next);
+                      saveVCardFields(next);
+                    }}
+                  />
+                  <input
+                    type="text"
+                    className="text-input"
+                    placeholder={ui.vcardTitleLabel}
+                    value={vcard.title}
+                    onChange={(e) => {
+                      const next = { ...vcard, title: e.target.value };
+                      setVcard(next);
+                      saveVCardFields(next);
+                    }}
+                  />
+                  <input
+                    type="email"
+                    className="text-input"
+                    placeholder={ui.vcardEmailLabel}
+                    value={vcard.email}
+                    onChange={(e) => {
+                      const next = { ...vcard, email: e.target.value };
+                      setVcard(next);
+                      saveVCardFields(next);
+                    }}
+                  />
+                  <input
+                    type="url"
+                    className="text-input"
+                    placeholder={ui.vcardUrlLabel}
+                    value={vcard.url}
+                    onChange={(e) => {
+                      const next = { ...vcard, url: e.target.value };
+                      setVcard(next);
+                      saveVCardFields(next);
+                    }}
+                  />
+                  <input
+                    type="text"
+                    className="text-input"
+                    placeholder={ui.vcardGithubLabel}
+                    value={vcard.github}
+                    onChange={(e) => {
+                      const next = { ...vcard, github: e.target.value };
+                      setVcard(next);
+                      saveVCardFields(next);
+                    }}
+                  />
+                </div>
+              )}
+
+              {qrMode === 'card' && <p className="field-hint capture-hint">{ui.qrHint}</p>}
               <div className="modal-actions modal-actions--split">
                 <button type="button" className="btn-ghost" onClick={onClose}>
                   <Camera size={15} />
                   {ui.captureRetakeBtn}
                 </button>
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => void copyText(shareUrl, 'link')}
-                >
-                  {copiedField === 'link' ? <Check size={15} /> : <Copy size={15} />}
-                  {copiedField === 'link' ? ui.qrCopied : ui.qrCopyLink}
-                </button>
+                {qrMode === 'card' ? (
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => void copyText(shareUrl, 'link')}
+                  >
+                    {copiedField === 'link' ? <Check size={15} /> : <Copy size={15} />}
+                    {copiedField === 'link' ? ui.qrCopied : ui.qrCopyLink}
+                  </button>
+                ) : (
+                  <button type="button" className="btn-primary" onClick={handleDownloadVcf}>
+                    <Download size={15} />
+                    {ui.vcardDownloadBtn}
+                  </button>
+                )}
               </div>
             </div>
           )}
