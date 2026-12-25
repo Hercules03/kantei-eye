@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import {
   AlertTriangle,
   BookmarkCheck,
@@ -50,8 +51,16 @@ export function AppraisalHud({
   const ambLevel = getAmbitionLevel(profile.ambition.score);
   const text = UI_TEXT[locale];
   const isMini = compact && !expanded;
+  const scrollBodyRef = useRef<HTMLDivElement | null>(null);
   const rarityClass =
     overallRank === 'S' ? 'rarity-ssr' : overallRank === 'A' ? 'rarity-sr' : '';
+
+  // Always reset scroll position when toggling between expanded and mini modes.
+  useEffect(() => {
+    if (scrollBodyRef.current) {
+      scrollBodyRef.current.scrollTop = 0;
+    }
+  }, [expanded, scanKey]);
 
   return (
     <div className={`holo-shell ${rarityClass}`}>
@@ -65,7 +74,7 @@ export function AppraisalHud({
         <div className="holo-corner holo-corner--tl" aria-hidden="true" />
         <div className="holo-corner holo-corner--br" aria-hidden="true" />
 
-        {/* Header */}
+        {/* Pinned Header */}
         <header className={`hud-header ${isMini ? 'hud-header--mini' : ''}`}>
           <div className="hud-identity">
             {!isMini && (
@@ -96,6 +105,8 @@ export function AppraisalHud({
           </div>
         </header>
 
+        {/* Scrollable Content Body (isolated so scanline/shimmer never inflate scroll height) */}
+        <div className="hud-scroll-body" ref={scrollBodyRef}>
         {/* Core 4 stats: 2x2 slim grid in mobile mini mode, full stacked rows otherwise */}
         <div className={`hud-stats ${isMini ? 'hud-stats--mini' : ''}`}>
           {STAT_META.map(({ key }, idx) => {
@@ -223,8 +234,9 @@ export function AppraisalHud({
             )}
           </div>
         )}
+        </div>
 
-        {/* Mobile Portrait Expand / Collapse toggle */}
+        {/* Pinned Mobile Portrait Expand / Collapse toggle (always visible without scrolling) */}
         {compact && onToggleExpand && (
           <button
             type="button"

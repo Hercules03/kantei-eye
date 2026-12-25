@@ -62,9 +62,13 @@ export function FaceOverlay({
       }
     };
     measure();
+    const rafId = requestAnimationFrame(measure);
     const observer = new ResizeObserver(measure);
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
   }, [isWide, mobileExpanded, viewport.height, viewport.width]);
 
   const activeFace =
