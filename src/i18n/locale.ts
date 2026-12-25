@@ -27,6 +27,8 @@ export interface UiStrings {
   statusLive: string;
   mirrorTitle: string;
   flipTitle: string;
+  sfxOnTitle: string;
+  sfxOffTitle: string;
   demoBtn: string;
   openCameraBtn: string;
   entryTitle: string;
@@ -39,6 +41,7 @@ export interface UiStrings {
   errNoCamera: string;
   searchingFace: string;
   demoTargetLabel: string;
+  tapTargetHint: string;
   dockReroll: string;
   dockPresets: string;
   dockQuiz: string;
@@ -138,6 +141,8 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     statusLive: 'LIVE',
     mirrorTitle: 'Mirror / 鏡像',
     flipTitle: 'Switch camera / 切換鏡頭',
+    sfxOnTitle: 'SFX 開（點擊靜音）',
+    sfxOffTitle: 'SFX 靜音（點擊開啟）',
     demoBtn: 'Demo',
     openCameraBtn: '開鏡頭',
     entryTitle: '鑑定眼 Appraisal Eye',
@@ -152,6 +157,7 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     errNoCamera: '暫時搵唔到可用鏡頭，你可以直接玩「演示模式 Demo」。',
     searchingFace: '搵緊目標人面... Point at a face',
     demoTargetLabel: 'DEMO TARGET LOCKED',
+    tapTargetHint: '點擊切換',
     dockReroll: '再鑑定',
     dockPresets: '預設',
     dockQuiz: '測驗',
@@ -268,6 +274,8 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     statusLive: 'LIVE',
     mirrorTitle: 'ミラー反転',
     flipTitle: 'カメラ切替',
+    sfxOnTitle: '効果音 ON（クリックで消音）',
+    sfxOffTitle: '効果音 OFF（クリックで有効）',
     demoBtn: 'デモ',
     openCameraBtn: 'カメラ起動',
     entryTitle: '鑑定スキル Kantei Eye',
@@ -282,6 +290,7 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     errNoCamera: '利用可能なカメラが見つかりません。デモモードをご利用いただけます。',
     searchingFace: '対象を探索中… カメラに顔を映してください',
     demoTargetLabel: 'DEMO 対象ロック完了',
+    tapTargetHint: 'タップ切替',
     dockReroll: '再鑑定',
     dockPresets: 'キャラ',
     dockQuiz: '診断',

@@ -8,6 +8,11 @@ export interface ScreenBox {
   confidence: number;
 }
 
+export interface TrackedFace extends ScreenBox {
+  /** Ephemeral UI slot ID (no biometric embeddings stored). */
+  slotId: number;
+}
+
 const MODEL_ASSET_URL =
   'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
 
@@ -36,7 +41,6 @@ export function getFaceDetector(): Promise<FaceDetector> {
       });
     }
   })().catch((err) => {
-    // Allow retry if network failed on first load.
     detectorPromise = null;
     throw err;
   });
@@ -74,54 +78,91 @@ export function mapVideoBoxToViewport(
 }
 
 /**
- * Picks the largest detected face (single-person focus without biometric ID embeddings).
+ * Detects up to 4 visible faces and sorts them left-to-right for predictable switching.
  */
-export function pickPrimaryFace(
+export function detectFaces(
   detector: FaceDetector,
   video: HTMLVideoElement,
   timestampMs: number,
   viewportWidth: number,
   viewportHeight: number,
   mirrored: boolean,
-): ScreenBox | null {
-  if (!video.videoWidth || !video.videoHeight) return null;
+): ScreenBox[] {
+  if (!video.videoWidth || !video.videoHeight) return [];
   const result = detector.detectForVideo(video, timestampMs);
-  if (!result.detections.length) return null;
+  if (!result.detections.length) return [];
 
-  let best = result.detections[0];
-  let bestArea = (best.boundingBox?.width ?? 0) * (best.boundingBox?.height ?? 0);
+  return result.detections
+    .filter((d) => Boolean(d.boundingBox))
+    .map((d) =>
+      mapVideoBoxToViewport(
+        d.boundingBox!,
+        d.categories[0]?.score ?? 0,
+        video.videoWidth,
+        video.videoHeight,
+        viewportWidth,
+        viewportHeight,
+        mirrored,
+      ),
+    )
+    .sort((a, b) => b.width * b.height - a.width * a.height)
+    .slice(0, 4)
+    .sort((a, b) => a.x + a.width / 2 - (b.x + b.width / 2));
+}
 
-  for (let i = 1; i < result.detections.length; i += 1) {
-    const candidate = result.detections[i];
-    const area = (candidate.boundingBox?.width ?? 0) * (candidate.boundingBox?.height ?? 0);
-    if (area > bestArea) {
-      best = candidate;
-      bestArea = area;
-    }
-  }
-
-  if (!best.boundingBox) return null;
-  return mapVideoBoxToViewport(
-    best.boundingBox,
-    best.categories[0]?.score ?? 0,
-    video.videoWidth,
-    video.videoHeight,
-    viewportWidth,
-    viewportHeight,
-    mirrored,
-  );
+function centerDistance(a: ScreenBox, b: ScreenBox): number {
+  const ax = a.x + a.width / 2;
+  const ay = a.y + a.height / 2;
+  const bx = b.x + b.width / 2;
+  const by = b.y + b.height / 2;
+  return Math.hypot(ax - bx, ay - by);
 }
 
 /**
- * Smooth exponential moving average so the hologram reticle and panel glide cleanly.
+ * Keeps ephemeral UI slot IDs stable across frames via nearest-centroid matching
+ * and EMA smoothing. Stores zero biometric features.
  */
-export function smoothBox(current: ScreenBox | null, target: ScreenBox, alpha = 0.24): ScreenBox {
-  if (!current) return target;
-  return {
-    x: current.x + (target.x - current.x) * alpha,
-    y: current.y + (target.y - current.y) * alpha,
-    width: current.width + (target.width - current.width) * alpha,
-    height: current.height + (target.height - current.height) * alpha,
-    confidence: current.confidence + (target.confidence - current.confidence) * alpha,
-  };
+export function reconcileTrackedFaces(
+  prev: TrackedFace[],
+  incoming: ScreenBox[],
+  nextSlotIdRef: { current: number },
+  alpha = 0.25,
+): TrackedFace[] {
+  if (!incoming.length) return [];
+
+  const usedPrev = new Set<number>();
+  const matched: TrackedFace[] = [];
+
+  for (const box of incoming) {
+    let bestIdx = -1;
+    let bestDist = Math.max(120, Math.min(box.width, box.height) * 1.45);
+
+    for (let i = 0; i < prev.length; i += 1) {
+      if (usedPrev.has(i)) continue;
+      const dist = centerDistance(prev[i], box);
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+
+    if (bestIdx >= 0) {
+      usedPrev.add(bestIdx);
+      const old = prev[bestIdx];
+      matched.push({
+        slotId: old.slotId,
+        x: old.x + (box.x - old.x) * alpha,
+        y: old.y + (box.y - old.y) * alpha,
+        width: old.width + (box.width - old.width) * alpha,
+        height: old.height + (box.height - old.height) * alpha,
+        confidence: old.confidence + (box.confidence - old.confidence) * alpha,
+      });
+    } else {
+      const slotId = nextSlotIdRef.current;
+      nextSlotIdRef.current += 1;
+      matched.push({ ...box, slotId });
+    }
+  }
+
+  return matched;
 }

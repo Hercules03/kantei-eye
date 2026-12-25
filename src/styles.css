@@ -141,6 +141,11 @@ select {
   align-items: center;
   justify-content: center;
   opacity: 0.62;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.demo-silhouette.is-secondary {
+  opacity: 0.34;
 }
 
 .silhouette-head {
@@ -431,6 +436,30 @@ select {
   letter-spacing: 0.08em;
   fill: var(--holo-cyan);
   text-shadow: 0 0 8px rgba(4, 16, 36, 0.9);
+}
+
+.reticle-tag--idle {
+  fill: rgba(186, 230, 253, 0.88);
+  font-size: 11px;
+}
+
+.face-hits-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.face-hit-target {
+  position: fixed;
+  pointer-events: auto;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 6px;
+}
+
+.face-hit-target:active {
+  background: rgba(92, 225, 255, 0.14);
 }
 
 .searching-pill {
@@ -1523,6 +1552,10 @@ select {
   .hud-expand-btn:hover {
     border-color: var(--holo-cyan);
     background: rgba(16, 66, 122, 0.72);
+  }
+  .face-hit-target:hover {
+    background: rgba(92, 225, 255, 0.08);
+    outline: 1.5px solid rgba(92, 225, 255, 0.52);
   }
   .btn-primary:hover,
   .dock-btn--primary:hover {

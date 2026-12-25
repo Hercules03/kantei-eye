@@ -25,6 +25,7 @@ export default defineConfig(() => {
   const mpVersion = getMediaPipeVersion();
 
   return {
+    base: './',
     plugins: [react(), ...(enableHttps ? [basicSsl()] : [])],
     define: {
       __MEDIAPIPE_WASM_URL__: JSON.stringify(

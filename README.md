@@ -4,11 +4,14 @@ A deep-blue translucent hologram web app inspired by *轉生貴族憑鑑定技�
 
 Built as a **fun live-camera prototype** with a clean `AppraisalProvider` data boundary so future versions can plug in real data (CV, GitHub, team skill matrix, or assessment quizzes) without touching the tracking or HUD layer.
 
+> **Live HTTPS Demo (GitHub Pages):** https://hercules03.github.io/kantei-eye/
+
 > **Privacy & Honesty Note:** Face detection (via MediaPipe Tasks Vision) runs **100% locally in your browser** solely to anchor the floating HUD. This app does **not** infer real personality, intellect, or ambition from a person's face.
 
-## Features (v0.1 Vertical Slice)
+## Features (v0.2)
 
-- **Live Face-Anchored Hologram HUD:** Uses `getUserMedia` + MediaPipe `FaceDetector` (`VIDEO` mode + `requestAnimationFrame`) with EMA smoothing and viewport clamping.
+- **Multi-Face Tap-to-Switch & Appraisal SFX:** Detects up to 4 faces simultaneously with ephemeral slot tracking — tap any secondary reticle to switch focus (each slot keeps its own appraisal card), paired with synthesized Web Audio API lock-on, reroll, and capture chimes (mute toggle in top bar).
+- **Live Face-Anchored Hologram HUD:** Uses `getUserMedia` + MediaPipe `FaceDetector` (`VIDEO` mode + `requestAnimationFrame`) with EMA smoothing and compact expandable mobile HUD (2×2 mini bars by default so faces stay unobstructed).
 - **Current vs. Max Potential Bars:** Solid cyan bar shows current level; translucent glowing extension shows max potential (`54 / 96`).
 - **Humorous Ambition / Risk Tags:** Playful office/startup betrayal risk badges (e.g. 「下份人工加 15% 即刻過檔」).
 - **4 Data Modes (Swappable Boundary):**

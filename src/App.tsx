@@ -9,6 +9,8 @@ import {
   Sparkles,
   SwitchCamera,
   Users,
+  Volume2,
+  VolumeX,
   Eye,
 } from 'lucide-react';
 import { CaptureModal } from './components/CaptureModal';
@@ -30,18 +32,30 @@ import {
 } from './i18n/locale';
 import { renderAppraisalCardPng } from './lib/exportCard';
 import {
+  detectFaces,
   getFaceDetector,
-  pickPrimaryFace,
-  smoothBox,
-  type ScreenBox,
+  reconcileTrackedFaces,
+  type TrackedFace,
 } from './lib/faceTracker';
+import { playCaptureSfx, playLockOnSfx, playRerollSfx } from './lib/soundFx';
 
 type StageMode = 'idle' | 'demo' | 'camera';
 type ActiveModal = 'none' | 'presets' | 'quiz' | 'import' | 'capture';
+const SFX_STORAGE_KEY = 'kantei-eye-sfx';
+
+function getInitialSfx(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(SFX_STORAGE_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
 
 export function App() {
   const [locale, setLocale] = useState<Locale>(() => getInitialLocale());
   const text = UI_TEXT[locale];
+  const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => getInitialSfx());
   const [stageMode, setStageMode] = useState<StageMode>('idle');
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const [mirrored, setMirrored] = useState(true);
@@ -57,11 +71,14 @@ export function App() {
     width: window.innerWidth,
     height: window.innerHeight,
   }));
-  const [faceBox, setFaceBox] = useState<ScreenBox | null>(null);
+  const [faces, setFaces] = useState<TrackedFace[]>([]);
+  const [activeSlotId, setActiveSlotId] = useState<number | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const smoothedBoxRef = useRef<ScreenBox | null>(null);
+  const trackedFacesRef = useRef<TrackedFace[]>([]);
+  const nextSlotIdRef = useRef<number>(1);
+  const slotProfilesRef = useRef<Map<number, AppraisalProfile>>(new Map());
   const lastVideoTimeRef = useRef<number>(-1);
   const missedFramesRef = useRef<number>(0);
   const mirroredRef = useRef<boolean>(mirrored);
@@ -78,10 +95,21 @@ export function App() {
     }
   }, [locale, text.docTitle, text.htmlLang]);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SFX_STORAGE_KEY, sfxEnabled ? '1' : '0');
+    } catch {
+      // Ignore storage access errors in private iframes.
+    }
+  }, [sfxEnabled]);
+
   const handleToggleLocale = () => {
     const nextLocale: Locale = locale === 'zh' ? 'ja' : 'zh';
     setLocale(nextLocale);
     setCameraError(null);
+    slotProfilesRef.current.forEach((p, slotId) => {
+      slotProfilesRef.current.set(slotId, localizeProfile(p, nextLocale));
+    });
     setProfile((current) => localizeProfile(current, nextLocale));
   };
 
@@ -106,8 +134,10 @@ export function App() {
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
-    smoothedBoxRef.current = null;
-    setFaceBox(null);
+    trackedFacesRef.current = [];
+    slotProfilesRef.current.clear();
+    setFaces([]);
+    setActiveSlotId(null);
   }, []);
 
   const startCamera = useCallback(
@@ -188,7 +218,7 @@ export function App() {
           if (video && video.readyState >= 2 && video.currentTime !== lastVideoTimeRef.current) {
             lastVideoTimeRef.current = video.currentTime;
             try {
-              const detected = pickPrimaryFace(
+              const rawFaces = detectFaces(
                 detector,
                 video,
                 performance.now(),
@@ -196,16 +226,30 @@ export function App() {
                 window.innerHeight,
                 mirroredRef.current,
               );
-              if (detected) {
+              if (rawFaces.length > 0) {
                 missedFramesRef.current = 0;
-                const next = smoothBox(smoothedBoxRef.current, detected, 0.24);
-                smoothedBoxRef.current = next;
-                setFaceBox(next);
+                const nextFaces = reconcileTrackedFaces(
+                  trackedFacesRef.current,
+                  rawFaces,
+                  nextSlotIdRef,
+                  0.25,
+                );
+                trackedFacesRef.current = nextFaces;
+                setFaces(nextFaces);
+                setActiveSlotId((currentSlot) => {
+                  if (currentSlot !== null && nextFaces.some((f) => f.slotId === currentSlot)) {
+                    return currentSlot;
+                  }
+                  const primary = nextFaces.reduce((best, f) =>
+                    f.width * f.height > best.width * best.height ? f : best,
+                  );
+                  return primary.slotId;
+                });
               } else {
                 missedFramesRef.current += 1;
                 if (missedFramesRef.current > 18) {
-                  smoothedBoxRef.current = null;
-                  setFaceBox(null);
+                  trackedFacesRef.current = [];
+                  setFaces([]);
                 }
               }
             } catch {
@@ -228,9 +272,17 @@ export function App() {
     };
   }, [stageMode]);
 
-  // Demo mode gentle target motion so users immediately see the floating HUD tether in action.
+  // Demo mode shows 2 holographic targets so tap-to-switch multi-face works without a camera.
   useEffect(() => {
     if (stageMode !== 'demo') return;
+
+    slotProfilesRef.current.clear();
+    const presets = getPresetProfiles(locale);
+    slotProfilesRef.current.set(1, presets[0]);
+    slotProfilesRef.current.set(2, presets[1]);
+    setActiveSlotId(1);
+    setProfile(presets[0]);
+    setScanKey(`${presets[0].id}-demo`);
 
     let rafId = 0;
     const start = performance.now();
@@ -242,22 +294,50 @@ export function App() {
       const h = window.innerHeight;
       const isWide = w >= 740 && w > h * 0.9;
       const boxSize = isWide
-        ? Math.min(260, Math.round(h * 0.34), Math.round(w * 0.25))
-        : Math.min(196, Math.round(w * 0.48), Math.max(132, Math.round(h * 0.26)));
-      const swayX = reducedMotion ? 0 : Math.sin(t * 0.72) * (isWide ? 24 : 14);
-      const swayY = reducedMotion ? 0 : Math.cos(t * 0.54) * (isWide ? 14 : 7);
-      const baseX = isWide ? w * 0.29 - boxSize / 2 : w * 0.5 - boxSize / 2;
-      const baseY = isWide
-        ? h * 0.46 - boxSize / 2
-        : Math.max(82, Math.round((h - 300 - boxSize * 1.12) * 0.52));
+        ? Math.min(230, Math.round(h * 0.3), Math.round(w * 0.22))
+        : Math.min(156, Math.round(w * 0.38), Math.max(122, Math.round(h * 0.22)));
+      const swayX = reducedMotion ? 0 : Math.sin(t * 0.72) * (isWide ? 16 : 8);
+      const swayY = reducedMotion ? 0 : Math.cos(t * 0.54) * (isWide ? 10 : 5);
 
-      setFaceBox({
-        x: baseX + swayX,
-        y: baseY + swayY,
-        width: boxSize,
-        height: boxSize * 1.12,
-        confidence: 0.98,
-      });
+      const demoFaces: TrackedFace[] = isWide
+        ? [
+            {
+              slotId: 1,
+              x: w * 0.25 - boxSize / 2 + swayX,
+              y: h * 0.44 - boxSize / 2 + swayY,
+              width: boxSize,
+              height: boxSize * 1.12,
+              confidence: 0.98,
+            },
+            {
+              slotId: 2,
+              x: w * 0.8 - boxSize * 0.42 - swayX * 0.7,
+              y: h * 0.47 - boxSize * 0.44 - swayY * 0.7,
+              width: boxSize * 0.84,
+              height: boxSize * 0.94,
+              confidence: 0.93,
+            },
+          ]
+        : [
+            {
+              slotId: 1,
+              x: w * 0.29 - boxSize / 2 + swayX,
+              y: Math.max(82, Math.round((h - 310 - boxSize * 1.12) * 0.52)) + swayY,
+              width: boxSize,
+              height: boxSize * 1.12,
+              confidence: 0.98,
+            },
+            {
+              slotId: 2,
+              x: w * 0.73 - (boxSize * 0.86) / 2 - swayX * 0.8,
+              y: Math.max(96, Math.round((h - 310 - boxSize) * 0.56)) - swayY * 0.8,
+              width: boxSize * 0.86,
+              height: boxSize * 0.96,
+              confidence: 0.93,
+            },
+          ];
+
+      setFaces(demoFaces);
 
       if (!reducedMotion) {
         rafId = requestAnimationFrame(tick);
@@ -270,13 +350,32 @@ export function App() {
     };
   }, [stageMode]);
 
-  const applyProfile = (next: AppraisalProfile) => {
+  const applyProfile = (next: AppraisalProfile, sfxType: 'lock' | 'reroll' | 'none' = 'lock') => {
+    if (activeSlotId !== null) {
+      slotProfilesRef.current.set(activeSlotId, next);
+    }
     setProfile(next);
     setScanKey(`${next.id}-${Date.now()}`);
+    if (sfxType === 'reroll') playRerollSfx(sfxEnabled);
+    if (sfxType === 'lock') playLockOnSfx(sfxEnabled);
+  };
+
+  const handleSelectFace = (slotId: number) => {
+    setActiveSlotId(slotId);
+    let slotProfile = slotProfilesRef.current.get(slotId);
+    if (!slotProfile) {
+      const presets = getPresetProfiles(locale);
+      slotProfile =
+        slotId <= presets.length ? presets[slotId - 1] : rollRandomProfile(locale);
+      slotProfilesRef.current.set(slotId, slotProfile);
+    }
+    setProfile(slotProfile);
+    setScanKey(`${slotProfile.id}-slot${slotId}-${Date.now()}`);
+    playLockOnSfx(sfxEnabled);
   };
 
   const handleReroll = () => {
-    applyProfile(rollRandomProfile(locale));
+    applyProfile(rollRandomProfile(locale), 'reroll');
   };
 
   const handleFlipCamera = () => {
@@ -294,17 +393,20 @@ export function App() {
   };
 
   const handleCaptureCard = async () => {
+    playCaptureSfx(sfxEnabled);
     setCaptureBlob(null);
     setCaptureError(null);
     setCaptureLoading(true);
     setActiveModal('capture');
+    const activeFace =
+      faces.find((f) => f.slotId === activeSlotId) ?? (faces.length > 0 ? faces[0] : null);
     try {
       const blob = await renderAppraisalCardPng({
         profile,
         locale,
         video: stageMode === 'camera' ? videoRef.current : null,
         mirrored: mirroredRef.current,
-        faceBox,
+        faceBox: activeFace,
         viewport,
       });
       setCaptureBlob(blob);
@@ -331,20 +433,22 @@ export function App() {
         <div className="holo-backdrop" aria-hidden="true">
           <div className="holo-grid" />
           <div className="holo-glow" />
-          {stageMode === 'demo' && faceBox && (
-            <div
-              className="demo-silhouette"
-              style={{
-                left: `${faceBox.x + faceBox.width / 2}px`,
-                top: `${faceBox.y + faceBox.height / 2}px`,
-                width: `${faceBox.width * 0.72}px`,
-                height: `${faceBox.height * 0.84}px`,
-              }}
-            >
-              <div className="silhouette-head" />
-              <div className="silhouette-shoulders" />
-            </div>
-          )}
+          {stageMode === 'demo' &&
+            faces.map((face) => (
+              <div
+                key={face.slotId}
+                className={`demo-silhouette ${activeSlotId === face.slotId ? 'is-active' : 'is-secondary'}`}
+                style={{
+                  left: `${face.x + face.width / 2}px`,
+                  top: `${face.y + face.height / 2}px`,
+                  width: `${face.width * 0.72}px`,
+                  height: `${face.height * 0.84}px`,
+                }}
+              >
+                <div className="silhouette-head" />
+                <div className="silhouette-shoulders" />
+              </div>
+            ))}
         </div>
       )}
 
@@ -360,6 +464,15 @@ export function App() {
         </div>
 
         <div className="top-actions">
+          <button
+            type="button"
+            className="top-btn"
+            onClick={() => setSfxEnabled((s) => !s)}
+            aria-label={sfxEnabled ? text.sfxOnTitle : text.sfxOffTitle}
+            title={sfxEnabled ? text.sfxOnTitle : text.sfxOffTitle}
+          >
+            {sfxEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+          </button>
           <button
             type="button"
             className="top-btn top-btn--lang"
@@ -455,7 +568,9 @@ export function App() {
       {stageMode !== 'idle' && (
         <>
           <FaceOverlay
-            faceBox={faceBox}
+            faces={faces}
+            activeSlotId={activeSlotId}
+            onSelectFace={handleSelectFace}
             viewport={viewport}
             profile={profile}
             locale={locale}

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { AppraisalProfile } from '../data/types';
 import { UI_TEXT, type Locale } from '../i18n/locale';
-import type { ScreenBox } from '../lib/faceTracker';
+import type { TrackedFace } from '../lib/faceTracker';
 import { AppraisalHud } from './AppraisalHud';
 
 interface FaceOverlayProps {
-  faceBox: ScreenBox | null;
+  faces: TrackedFace[];
+  activeSlotId: number | null;
+  onSelectFace: (slotId: number) => void;
   viewport: { width: number; height: number };
   profile: AppraisalProfile;
   locale: Locale;
@@ -20,7 +22,9 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 export function FaceOverlay({
-  faceBox,
+  faces,
+  activeSlotId,
+  onSelectFace,
   viewport,
   profile,
   locale,
@@ -37,7 +41,6 @@ export function FaceOverlay({
   }));
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
-  // Collapse back to slim view when rotating into portrait phone layout.
   useEffect(() => {
     if (isWide) setMobileExpanded(false);
   }, [isWide]);
@@ -60,6 +63,9 @@ export function FaceOverlay({
     return () => observer.disconnect();
   }, [isWide, mobileExpanded, viewport.height, viewport.width]);
 
+  const activeFace =
+    faces.find((f) => f.slotId === activeSlotId) ?? (faces.length > 0 ? faces[0] : null);
+
   const panelWidth = isWide
     ? clamp(Math.round(viewport.width * 0.28), 320, 386)
     : clamp(viewport.width - 24, 280, 410);
@@ -73,30 +79,30 @@ export function FaceOverlay({
   let reticleAnchorX = viewport.width * 0.5;
   let reticleAnchorY = viewport.height * 0.32;
 
-  if (faceBox) {
-    const faceCenterX = faceBox.x + faceBox.width / 2;
-    const faceCenterY = faceBox.y + faceBox.height / 2;
+  if (activeFace) {
+    const faceCenterX = activeFace.x + activeFace.width / 2;
+    const faceCenterY = activeFace.y + activeFace.height / 2;
 
     if (isWide) {
       const gap = 36;
-      const roomRight = viewport.width - (faceBox.x + faceBox.width) - gap - 20;
+      const roomRight = viewport.width - (activeFace.x + activeFace.width) - gap - 20;
       const placeRight = roomRight >= panelWidth || faceCenterX < viewport.width * 0.52;
 
       if (placeRight) {
         panelLeft = clamp(
-          faceBox.x + faceBox.width + gap,
+          activeFace.x + activeFace.width + gap,
           20,
           viewport.width - panelWidth - 20,
         );
-        reticleAnchorX = faceBox.x + faceBox.width;
+        reticleAnchorX = activeFace.x + activeFace.width;
         panelAnchorX = panelLeft;
       } else {
         panelLeft = clamp(
-          faceBox.x - gap - panelWidth,
+          activeFace.x - gap - panelWidth,
           20,
           viewport.width - panelWidth - 20,
         );
-        reticleAnchorX = faceBox.x;
+        reticleAnchorX = activeFace.x;
         panelAnchorX = panelLeft + panelWidth;
       }
 
@@ -105,14 +111,13 @@ export function FaceOverlay({
         74,
         Math.max(74, viewport.height - estimatedPanelHeight - 98),
       );
-      reticleAnchorY = clamp(faceBox.y + faceBox.height * 0.32, 80, viewport.height - 120);
+      reticleAnchorY = clamp(activeFace.y + activeFace.height * 0.32, 80, viewport.height - 120);
       panelAnchorY = clamp(panelTop + 88, 90, viewport.height - 140);
     } else {
-      // Portrait phone: keep reticle glued to face while slim panel docks cleanly above bottom dock
       panelLeft = Math.round((viewport.width - panelWidth) / 2);
       panelTop = measuredRect.top;
       reticleAnchorX = faceCenterX;
-      reticleAnchorY = faceBox.y + faceBox.height;
+      reticleAnchorY = activeFace.y + activeFace.height;
       panelAnchorX = clamp(faceCenterX, panelLeft + 36, panelLeft + panelWidth - 36);
       panelAnchorY = panelTop;
     }
@@ -143,14 +148,14 @@ export function FaceOverlay({
         width: `${panelWidth}px`,
       };
 
-  // Clip portrait SVG reticle right at the HUD top edge so brackets never ghost behind the card.
+  const clipBottomPx = !isWide ? Math.max(0, viewport.height - measuredRect.top) : 0;
   const svgClipStyle: CSSProperties | undefined = !isWide
-    ? { clipPath: `inset(0 0 ${Math.max(0, viewport.height - measuredRect.top)}px 0)` }
+    ? { clipPath: `inset(0 0 ${clipBottomPx}px 0)` }
     : undefined;
 
   return (
     <div className="overlay-layer" aria-live="polite">
-      {/* SVG tether & face reticle */}
+      {/* SVG reticles & tether */}
       <svg
         className="overlay-svg"
         width={viewport.width}
@@ -159,51 +164,81 @@ export function FaceOverlay({
         style={svgClipStyle}
         aria-hidden="true"
       >
-        {faceBox && (
-          <g className="reticle-group">
-            {/* Soft inner box */}
-            <rect
-              x={faceBox.x}
-              y={faceBox.y}
-              width={faceBox.width}
-              height={faceBox.height}
-              fill="rgba(92, 225, 255, 0.04)"
-              stroke="rgba(92, 225, 255, 0.35)"
-              strokeWidth="1"
-              strokeDasharray="6 5"
-            />
-            {/* Crisp corner brackets */}
-            <CornerBrackets x={faceBox.x} y={faceBox.y} w={faceBox.width} h={faceBox.height} />
-            {/* Small lock-on readout */}
-            <text
-              x={faceBox.x}
-              y={Math.max(58, faceBox.y - 10)}
-              className="reticle-tag"
-            >
-              {isDemo
-                ? text.demoTargetLabel
-                : `TARGET ${Math.round(faceBox.confidence * 100)}%`}
-            </text>
+        {faces.map((face, idx) => {
+          const isActive = activeFace?.slotId === face.slotId;
+          return (
+            <g className={isActive ? 'reticle-group' : 'reticle-group--idle'} key={face.slotId}>
+              <rect
+                x={face.x}
+                y={face.y}
+                width={face.width}
+                height={face.height}
+                fill={isActive ? 'rgba(92, 225, 255, 0.04)' : 'rgba(92, 225, 255, 0.02)'}
+                stroke={isActive ? 'rgba(92, 225, 255, 0.35)' : 'rgba(148, 214, 246, 0.32)'}
+                strokeWidth="1"
+                strokeDasharray="6 5"
+              />
+              <CornerBrackets
+                x={face.x}
+                y={face.y}
+                w={face.width}
+                h={face.height}
+                color={isActive ? '#5ce1ff' : 'rgba(148, 214, 246, 0.62)'}
+              />
+              <text
+                x={face.x}
+                y={Math.max(58, face.y - 10)}
+                className={isActive ? 'reticle-tag' : 'reticle-tag reticle-tag--idle'}
+              >
+                {isActive
+                  ? isDemo
+                    ? text.demoTargetLabel
+                    : `TARGET ${Math.round(face.confidence * 100)}%`
+                  : `#${idx + 1} ${text.tapTargetHint}`}
+              </text>
+            </g>
+          );
+        })}
 
-            {/* Connecting tether line (wide view or portrait with room) */}
-            {(isWide || reticleAnchorY < panelAnchorY - 24) && (
-              <g className="tether-group">
-                <polyline
-                  points={`${reticleAnchorX},${reticleAnchorY} ${tetherElbowX},${tetherElbowY} ${panelAnchorX},${panelAnchorY}`}
-                  fill="none"
-                  stroke="rgba(92, 225, 255, 0.72)"
-                  strokeWidth="1.5"
-                />
-                <circle cx={reticleAnchorX} cy={reticleAnchorY} r="3.5" fill="#5ce1ff" />
-                <circle cx={panelAnchorX} cy={panelAnchorY} r="3.5" fill="#5ce1ff" />
-              </g>
-            )}
+        {activeFace && (isWide || reticleAnchorY < panelAnchorY - 20) && (
+          <g className="tether-group">
+            <polyline
+              points={`${reticleAnchorX},${reticleAnchorY} ${tetherElbowX},${tetherElbowY} ${panelAnchorX},${panelAnchorY}`}
+              fill="none"
+              stroke="rgba(92, 225, 255, 0.72)"
+              strokeWidth="1.5"
+            />
+            <circle cx={reticleAnchorX} cy={reticleAnchorY} r="3.5" fill="#5ce1ff" />
+            <circle cx={panelAnchorX} cy={panelAnchorY} r="3.5" fill="#5ce1ff" />
           </g>
         )}
       </svg>
 
+      {/* Transparent tap hit-targets over inactive faces so user can tap any person to switch */}
+      <div className="face-hits-layer" style={svgClipStyle}>
+        {faces.map((face, idx) => {
+          const isActive = activeFace?.slotId === face.slotId;
+          if (isActive) return null;
+          return (
+            <button
+              key={face.slotId}
+              type="button"
+              className="face-hit-target"
+              aria-label={`#${idx + 1} ${text.tapTargetHint}`}
+              onClick={() => onSelectFace(face.slotId)}
+              style={{
+                left: `${Math.round(face.x)}px`,
+                top: `${Math.round(face.y)}px`,
+                width: `${Math.round(face.width)}px`,
+                height: `${Math.round(face.height)}px`,
+              }}
+            />
+          );
+        })}
+      </div>
+
       {/* Subtle searching badge when camera is live without a detected face */}
-      {isSearchingFace && !faceBox && (
+      {isSearchingFace && faces.length === 0 && (
         <div className="searching-pill">
           <span className="searching-dot" aria-hidden="true" />
           {text.searchingFace}
@@ -230,13 +265,15 @@ function CornerBrackets({
   y,
   w,
   h,
+  color,
 }: {
   x: number;
   y: number;
   w: number;
   h: number;
+  color: string;
 }) {
-  const len = clamp(Math.min(w, h) * 0.22, 16, 36);
+  const len = clamp(Math.min(w, h) * 0.22, 14, 34);
   const paths = [
     `M ${x} ${y + len} L ${x} ${y} L ${x + len} ${y}`,
     `M ${x + w - len} ${y} L ${x + w} ${y} L ${x + w} ${y + len}`,
@@ -250,7 +287,7 @@ function CornerBrackets({
           key={d}
           d={d}
           fill="none"
-          stroke="#5ce1ff"
+          stroke={color}
           strokeWidth="2.5"
           strokeLinecap="square"
         />
