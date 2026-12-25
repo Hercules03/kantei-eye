@@ -134,7 +134,7 @@ export function App() {
   const lastVideoTimeRef = useRef<number>(-1);
   const missedFramesRef = useRef<number>(0);
   const mirroredRef = useRef<boolean>(mirrored);
-  const hudTopRef = useRef<number>(window.innerHeight - 260);
+  const hudTopRef = useRef<number>(window.innerHeight - 208);
   const lastLandmarkerTimeRef = useRef<number>(0);
   const lastHandTimeRef = useRef<number>(0);
   const lastPinchRef = useRef<number>(0);
@@ -924,9 +924,30 @@ export function App() {
       {/* Slim Top Bar */}
       <header className={`top-bar ${stageMode === 'camera' ? 'top-bar--camera' : ''}`}>
         <div className="brand-mark">
-          <Eye size={17} strokeWidth={2.2} className="brand-icon" />
+          <Eye size={16} strokeWidth={2.2} className="brand-icon" />
           <span className="brand-zh">{text.brandTitle}</span>
           <span className="brand-en">{text.brandSub}</span>
+          {stageMode === 'camera' && (
+            <span
+              className={`live-dot-inline ${
+                trackerStatus === 'ready' ? 'is-live' : trackerStatus === 'error' ? 'is-error' : ''
+              }`}
+              title={
+                trackerStatus === 'loading'
+                  ? text.statusLoading
+                  : trackerStatus === 'error'
+                    ? text.statusError
+                    : text.statusLive
+              }
+              aria-label={
+                trackerStatus === 'loading'
+                  ? text.statusLoading
+                  : trackerStatus === 'error'
+                    ? text.statusError
+                    : text.statusLive
+              }
+            />
+          )}
           {stageMode === 'camera' && fpsReadout > 0 && (
             <span className="fps-tag">{fpsReadout} FPS</span>
           )}
@@ -940,7 +961,7 @@ export function App() {
             aria-label={sfxEnabled ? text.sfxOnTitle : text.sfxOffTitle}
             title={sfxEnabled ? text.sfxOnTitle : text.sfxOffTitle}
           >
-            {sfxEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
+            {sfxEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
           </button>
           <button
             type="button"
@@ -949,33 +970,19 @@ export function App() {
             aria-label={text.toggleAria}
             title={text.toggleAria}
           >
-            <Globe size={14} />
+            <Globe size={13} />
             <span>{text.toggleLabel}</span>
           </button>
           {stageMode === 'camera' && (
             <>
-              <span
-                className={`status-pill ${
-                  trackerStatus === 'ready' ? 'is-live' : trackerStatus === 'error' ? 'is-error' : ''
-                }`}
-              >
-                <i className="status-dot" aria-hidden="true" />
-                <span className="status-text">
-                  {trackerStatus === 'loading'
-                    ? text.statusLoading
-                    : trackerStatus === 'error'
-                      ? text.statusError
-                      : text.statusLive}
-                </span>
-              </span>
               <button
                 type="button"
-                className="top-btn"
+                className="top-btn top-btn--desktop-only"
                 onClick={() => setMirrored((m) => !m)}
                 aria-label={text.mirrorTitle}
                 title={text.mirrorTitle}
               >
-                <FlipHorizontal2 size={15} />
+                <FlipHorizontal2 size={14} />
               </button>
               <button
                 type="button"
@@ -984,7 +991,7 @@ export function App() {
                 aria-label={text.flipTitle}
                 title={text.flipTitle}
               >
-                <SwitchCamera size={15} />
+                <SwitchCamera size={14} />
               </button>
               <button type="button" className="top-btn top-btn--text" onClick={handleEnterDemo}>
                 {text.demoBtn}
@@ -1023,7 +1030,7 @@ export function App() {
         </div>
       </header>
 
-      {/* Scrollable Single-Line Optics Control Strip (Camera mode) */}
+      {/* Ultra-slim Optics Control Strip (Camera mode — all 6 fit zero-clip on 390px mobile) */}
       {stageMode === 'camera' && (
         <div className="camera-pills-row">
           <button
@@ -1032,9 +1039,12 @@ export function App() {
             aria-pressed={meshEnabled}
             onClick={() => setMeshEnabled((prev) => !prev)}
           >
-            <ScanFace size={13} />
-            <span>
+            <ScanFace size={12} />
+            <span className="pill-label-full">
               {meshEnabled && landmarkerStatus === 'loading' ? text.meshLoading : text.meshBtn}
+            </span>
+            <span className="pill-label-short">
+              {meshEnabled && landmarkerStatus === 'loading' ? '…' : text.pillShort.mesh}
             </span>
           </button>
           <button
@@ -1043,8 +1053,8 @@ export function App() {
             aria-pressed={exprEnabled}
             onClick={() => setExprEnabled((prev) => !prev)}
           >
-            <Smile size={13} />
-            <span>
+            <Smile size={12} />
+            <span className="pill-label-full">
               {!exprEnabled
                 ? text.exprBtnOff
                 : landmarkerStatus === 'loading'
@@ -1053,6 +1063,9 @@ export function App() {
                     ? `${locale === 'ja' ? activeBuff.labelJa : activeBuff.labelZh}`
                     : text.exprBtnOff}
             </span>
+            <span className="pill-label-short">
+              {exprEnabled && landmarkerStatus === 'loading' ? '…' : text.pillShort.expr}
+            </span>
           </button>
           <button
             type="button"
@@ -1060,8 +1073,9 @@ export function App() {
             aria-pressed={voiceEnabled}
             onClick={() => setVoiceEnabled((prev) => !prev)}
           >
-            {voiceEnabled ? <Mic size={13} /> : <MicOff size={13} />}
-            <span>{voiceEnabled ? text.voiceListening : text.voiceBtn}</span>
+            {voiceEnabled ? <Mic size={12} /> : <MicOff size={12} />}
+            <span className="pill-label-full">{voiceEnabled ? text.voiceListening : text.voiceBtn}</span>
+            <span className="pill-label-short">{text.pillShort.voice}</span>
           </button>
           <button
             type="button"
@@ -1069,9 +1083,12 @@ export function App() {
             aria-pressed={handEnabled}
             onClick={() => setHandEnabled((prev) => !prev)}
           >
-            <Hand size={13} />
-            <span>
+            <Hand size={12} />
+            <span className="pill-label-full">
               {handEnabled && handStatus === 'loading' ? text.handLoading : text.handBtn}
+            </span>
+            <span className="pill-label-short">
+              {handEnabled && handStatus === 'loading' ? '…' : text.pillShort.hand}
             </span>
           </button>
           <button
@@ -1080,8 +1097,19 @@ export function App() {
             aria-pressed={qrScanEnabled}
             onClick={() => setQrScanEnabled((prev) => !prev)}
           >
-            <QrCode size={13} />
-            <span>{qrScanEnabled ? text.qrScanActive : text.qrScanBtn}</span>
+            <QrCode size={12} />
+            <span className="pill-label-full">{qrScanEnabled ? text.qrScanActive : text.qrScanBtn}</span>
+            <span className="pill-label-short">{text.pillShort.qr}</span>
+          </button>
+          <button
+            type="button"
+            className={`expr-pill expr-pill--mobile-only ${mirrored ? 'is-qr-on' : ''}`}
+            aria-pressed={mirrored}
+            onClick={() => setMirrored((m) => !m)}
+            aria-label={text.mirrorTitle}
+          >
+            <FlipHorizontal2 size={12} />
+            <span className="pill-label-short">{text.pillShort.mirror}</span>
           </button>
         </div>
       )}
@@ -1150,6 +1178,7 @@ export function App() {
             locale={locale}
             scanKey={scanKey}
             isDemo={stageMode === 'demo'}
+            meshActive={stageMode === 'camera' && meshEnabled}
             isSearchingFace={stageMode === 'camera' && trackerStatus === 'ready'}
             isSaved={isCurrentSaved}
             onSaveRetainer={handleSaveRetainer}

@@ -74,8 +74,11 @@ export function AppraisalHud({
         <div className="holo-corner holo-corner--tl" aria-hidden="true" />
         <div className="holo-corner holo-corner--br" aria-hidden="true" />
 
-        {/* Pinned Header */}
-        <header className={`hud-header ${isMini ? 'hud-header--mini' : ''}`}>
+        {/* Pinned Header (tappable toggle in mobile mini mode to eliminate tall bottom button bar) */}
+        <header
+          className={`hud-header ${isMini ? 'hud-header--mini' : ''}`}
+          onClick={isMini && onToggleExpand ? onToggleExpand : undefined}
+        >
           <div className="hud-identity">
             {!isMini && (
               <div className="hud-source-row">
@@ -99,9 +102,26 @@ export function AppraisalHud({
               </div>
             )}
           </div>
-          <div className={`overall-badge ${rankClass(overallRank)}`} title={text.overallTitle}>
-            <span className="overall-label">{text.overallLabel}</span>
-            <span className="overall-rank">{overallRank}</span>
+          <div className="hud-header-right">
+            <div className={`overall-badge ${rankClass(overallRank)}`} title={text.overallTitle}>
+              <span className="overall-label">{text.overallLabel}</span>
+              <span className="overall-rank">{overallRank}</span>
+            </div>
+            {isMini && onToggleExpand && (
+              <button
+                type="button"
+                className="hud-mini-toggle"
+                aria-expanded={false}
+                aria-label={text.hudExpand}
+                title={text.hudExpand}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleExpand();
+                }}
+              >
+                <ChevronUp size={15} />
+              </button>
+            )}
           </div>
         </header>
 
@@ -247,16 +267,16 @@ export function AppraisalHud({
         )}
         </div>
 
-        {/* Pinned Mobile Portrait Expand / Collapse toggle (always visible without scrolling) */}
-        {compact && onToggleExpand && (
+        {/* Pinned Mobile Portrait Collapse toggle (only rendered when expanded; mini uses header chevron) */}
+        {compact && expanded && onToggleExpand && (
           <button
             type="button"
             className="hud-expand-btn"
-            aria-expanded={expanded}
+            aria-expanded={true}
             onClick={onToggleExpand}
           >
-            {expanded ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
-            <span>{expanded ? text.hudCollapse : text.hudExpand}</span>
+            <ChevronDown size={14} />
+            <span>{text.hudCollapse}</span>
           </button>
         )}
       </section>

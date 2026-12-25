@@ -13,6 +13,8 @@ interface FaceOverlayProps {
   locale: Locale;
   scanKey: string;
   isDemo: boolean;
+  /** True when user is on live camera with 3D facial wireframe active. */
+  meshActive?: boolean;
   /** True when user is on live camera but no face is currently locked. */
   isSearchingFace: boolean;
   isSaved?: boolean;
@@ -33,6 +35,7 @@ export function FaceOverlay({
   locale,
   scanKey,
   isDemo,
+  meshActive = false,
   isSearchingFace,
   isSaved,
   onSaveRetainer,
@@ -73,7 +76,7 @@ export function FaceOverlay({
       cancelAnimationFrame(rafId);
       observer.disconnect();
     };
-  }, [isWide, mobileExpanded, viewport.height, viewport.width, onHudTopChange]);
+  }, [isWide, mobileExpanded, scanKey, viewport.height, viewport.width, onHudTopChange]);
 
   const activeFace =
     faces.find((f) => f.slotId === activeSlotId) ?? (faces.length > 0 ? faces[0] : null);
@@ -155,7 +158,7 @@ export function FaceOverlay({
     : {
         position: 'fixed',
         left: '50%',
-        bottom: 'calc(74px + env(safe-area-inset-bottom, 0px))',
+        bottom: 'calc(60px + env(safe-area-inset-bottom, 0px))',
         transform: 'translateX(-50%)',
         width: `${panelWidth}px`,
       };
@@ -178,34 +181,44 @@ export function FaceOverlay({
       >
         {faces.map((face, idx) => {
           const isActive = activeFace?.slotId === face.slotId;
+          const hideBox = isActive && meshActive;
           return (
             <g className={isActive ? 'reticle-group' : 'reticle-group--idle'} key={face.slotId}>
-              <rect
-                x={face.x}
-                y={face.y}
-                width={face.width}
-                height={face.height}
-                fill={isActive ? 'rgba(92, 225, 255, 0.04)' : 'rgba(92, 225, 255, 0.02)'}
-                stroke={isActive ? 'rgba(92, 225, 255, 0.35)' : 'rgba(148, 214, 246, 0.32)'}
-                strokeWidth="1"
-                strokeDasharray="6 5"
-              />
+              {!hideBox && (
+                <rect
+                  x={face.x}
+                  y={face.y}
+                  width={face.width}
+                  height={face.height}
+                  fill={isActive ? 'rgba(92, 225, 255, 0.04)' : 'rgba(92, 225, 255, 0.02)'}
+                  stroke={isActive ? 'rgba(92, 225, 255, 0.35)' : 'rgba(148, 214, 246, 0.32)'}
+                  strokeWidth="1"
+                  strokeDasharray="6 5"
+                />
+              )}
               <CornerBrackets
                 x={face.x}
                 y={face.y}
                 w={face.width}
                 h={face.height}
-                color={isActive ? '#5ce1ff' : 'rgba(148, 214, 246, 0.62)'}
+                color={
+                  isActive
+                    ? hideBox
+                      ? 'rgba(92, 225, 255, 0.5)'
+                      : '#5ce1ff'
+                    : 'rgba(148, 214, 246, 0.62)'
+                }
+                thin={hideBox}
               />
               <text
                 x={face.x}
-                y={Math.max(58, face.y - 10)}
+                y={Math.max(88, face.y - 8)}
                 className={isActive ? 'reticle-tag' : 'reticle-tag reticle-tag--idle'}
               >
                 {isActive
                   ? isDemo
                     ? text.demoTargetLabel
-                    : `TARGET ${Math.round(face.confidence * 100)}%`
+                    : `${hideBox ? 'LOCK' : 'TARGET'} ${Math.round(face.confidence * 100)}%`
                   : `#${idx + 1} ${text.tapTargetHint}`}
               </text>
             </g>
@@ -280,14 +293,16 @@ function CornerBrackets({
   w,
   h,
   color,
+  thin = false,
 }: {
   x: number;
   y: number;
   w: number;
   h: number;
   color: string;
+  thin?: boolean;
 }) {
-  const len = clamp(Math.min(w, h) * 0.22, 14, 34);
+  const len = clamp(Math.min(w, h) * (thin ? 0.14 : 0.22), 12, 30);
   const paths = [
     `M ${x} ${y + len} L ${x} ${y} L ${x + len} ${y}`,
     `M ${x + w - len} ${y} L ${x + w} ${y} L ${x + w} ${y + len}`,
@@ -302,7 +317,7 @@ function CornerBrackets({
           d={d}
           fill="none"
           stroke={color}
-          strokeWidth="2.5"
+          strokeWidth={thin ? '1.35' : '2.5'}
           strokeLinecap="square"
         />
       ))}

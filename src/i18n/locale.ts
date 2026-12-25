@@ -60,6 +60,15 @@ export interface UiStrings {
   qrScanBtn: string;
   qrScanActive: string;
   qrBadgeLoaded: string;
+  mirrorShort: string;
+  pillShort: {
+    mesh: string;
+    expr: string;
+    voice: string;
+    hand: string;
+    qr: string;
+    mirror: string;
+  };
   pdfUploadBtn: string;
   pdfReading: string;
   pdfErr: string;
@@ -267,6 +276,15 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     qrScanBtn: '掃 QR 證',
     qrScanActive: '對準 QR 證…',
     qrBadgeLoaded: '已載入授權 QR Telemetry 卡',
+    mirrorShort: '鏡像',
+    pillShort: {
+      mesh: '網格',
+      expr: '姿態',
+      voice: '語音',
+      hand: '手勢',
+      qr: 'QR',
+      mirror: '鏡像',
+    },
     pdfUploadBtn: '上傳 PDF CV',
     pdfReading: '解析 PDF 中…',
     pdfErr: '未能抽取 PDF 文字（掃描圖片 PDF 暫不支援）。',
@@ -489,6 +507,15 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     qrScanBtn: 'QR証スキャン',
     qrScanActive: 'QR証をかざす…',
     qrBadgeLoaded: '公開 QR Telemetry カード読込完了',
+    mirrorShort: '反転',
+    pillShort: {
+      mesh: '網格',
+      expr: '姿勢',
+      voice: '音声',
+      hand: '手勢',
+      qr: 'QR',
+      mirror: '反転',
+    },
     pdfUploadBtn: 'PDF 履歴書読込',
     pdfReading: 'PDF 解析中…',
     pdfErr: 'PDF テキスト抽出に失敗しました（スキャン画像 PDF は非対応）。',
