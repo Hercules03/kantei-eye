@@ -30,14 +30,27 @@ function decodeCardPayload(raw: string, locale: Locale): AppraisalProfile | null
   return null;
 }
 
+function extractQrGitHubUser(raw: string): string | null {
+  const trimmed = raw.trim();
+  const hashMatch = trimmed.match(/[#?&]gh=([a-zA-Z0-9-]{1,39})/i);
+  if (hashMatch?.[1]) return hashMatch[1];
+  const urlMatch = trimmed.match(/github\.com\/([a-zA-Z0-9-]{1,39})(?:[/?#]|$)/i);
+  if (urlMatch?.[1]) {
+    const reserved = new Set(['features', 'pricing', 'topics', 'explore', 'login', 'orgs', 'settings']);
+    if (!reserved.has(urlMatch[1].toLowerCase())) return urlMatch[1];
+  }
+  return null;
+}
+
 /**
- * Scans a live video frame for a voluntarily shared kantei-eye QR badge (`#card=...` or JSON).
+ * Scans a live video frame for a voluntarily shared kantei-eye QR badge (`#card=...`, JSON,
+ * or a public `github.com/<user>` / `#gh=<user>` QR code).
  * Uses pure-JS jsQR so it works reliably on iPhone Safari without BarcodeDetector.
  */
 export function scanQrBadgeFromVideo(
   video: HTMLVideoElement,
   locale: Locale,
-): { profile?: AppraisalProfile; raw?: string } | null {
+): { profile?: AppraisalProfile; githubUser?: string; raw?: string } | null {
   if (!video.videoWidth || !video.videoHeight) return null;
   const maxDim = 480;
   const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
@@ -59,5 +72,7 @@ export function scanQrBadgeFromVideo(
 
   const profile = decodeCardPayload(hit.data, locale);
   if (profile) return { profile, raw: hit.data };
+  const githubUser = extractQrGitHubUser(hit.data);
+  if (githubUser) return { githubUser, raw: hit.data };
   return { raw: hit.data };
 }

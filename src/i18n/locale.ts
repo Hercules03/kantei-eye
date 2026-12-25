@@ -145,6 +145,22 @@ export interface UiStrings {
     'too-far': string;
     'low-light': string;
   };
+  coachTitle: string;
+  coachStart: string;
+  coachStop: string;
+  coachUnsupported: string;
+  coachPaceLabels: {
+    idle: string;
+    slow: string;
+    optimal: string;
+    fast: string;
+  };
+  historyTitle: string;
+  historyDays: (n: number) => string;
+  ghDeepLinkLoading: (u: string) => string;
+  ghDeepLinkLoaded: (u: string) => string;
+  quickLookupLabel: string;
+  quickLookupHint: string;
   rosterTabPresets: string;
   rosterTabSaved: string;
   rosterTabDuo: string;
@@ -393,6 +409,22 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
       'too-far': '距離偏遠',
       'low-light': '面光偏暗',
     },
+    coachTitle: '語速 / 停頓教練（面試實測）',
+    coachStart: '開咪實測',
+    coachStop: '停止',
+    coachUnsupported: '此瀏覽器不支援即時語音教練。',
+    coachPaceLabels: {
+      idle: '待命',
+      slow: '偏慢',
+      optimal: '理想',
+      fast: '偏快',
+    },
+    historyTitle: '多日 Optical Telemetry 趨勢',
+    historyDays: (n) => `${n} 日紀錄`,
+    ghDeepLinkLoading: (u) => `載入 GitHub @${u}…`,
+    ghDeepLinkLoaded: (u) => `已由連結載入 @${u}`,
+    quickLookupLabel: '公開資料快速搜尋（手動輸入）',
+    quickLookupHint: '不作人臉辨識；僅依你主動輸入的姓名或帳號開啟公開頁面搜尋。',
     rosterTabPresets: '範本檔案',
     rosterTabSaved: 'INDEX 編隊',
     rosterTabDuo: '雙核相性',
@@ -655,6 +687,22 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
       'too-far': '遠すぎます',
       'low-light': '光量不足',
     },
+    coachTitle: '話速・間合いコーチ（実測）',
+    coachStart: '計測開始',
+    coachStop: '停止',
+    coachUnsupported: 'このブラウザは音声コーチ非対応です。',
+    coachPaceLabels: {
+      idle: '待機',
+      slow: 'ゆっくり',
+      optimal: '最適',
+      fast: '早口',
+    },
+    historyTitle: '複数日 Optical Telemetry 推移',
+    historyDays: (n) => `${n}日分`,
+    ghDeepLinkLoading: (u) => `GitHub @${u} 読込中…`,
+    ghDeepLinkLoaded: (u) => `リンクから @${u} を読込済`,
+    quickLookupLabel: '公開プロフィール検索（手動入力）',
+    quickLookupHint: '顔認識による個人特定は行わず、入力した公開名・IDの検索のみ開きます。',
     rosterTabPresets: '範本',
     rosterTabSaved: 'INDEX',
     rosterTabDuo: '相性',

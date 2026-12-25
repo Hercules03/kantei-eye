@@ -12,6 +12,7 @@ import {
   ImagePlus,
   Sparkles,
   FileUp,
+  ExternalLink,
 } from 'lucide-react';
 import { fetchGitHubProfile, parseJdMatchProfile, parseTextToProfile } from '../data/profileParser';
 import { parseProfileJson } from '../data/providers';
@@ -290,6 +291,41 @@ export function ImportModal({
                   {ghLoading ? ui.githubLoading : ui.githubBtn}
                 </button>
               </div>
+              {ghInput.trim().length >= 2 && (
+                <div className="quick-search-box">
+                  <div className="quick-search-label">{ui.quickLookupLabel}</div>
+                  <div className="quick-search-row">
+                    <a
+                      className="btn-ghost btn-sm"
+                      href={`https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent(ghInput.trim())}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalLink size={12} />
+                      LinkedIn
+                    </a>
+                    <a
+                      className="btn-ghost btn-sm"
+                      href={`https://www.google.com/search?q=${encodeURIComponent(ghInput.trim())}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalLink size={12} />
+                      Google
+                    </a>
+                    <a
+                      className="btn-ghost btn-sm"
+                      href={`https://x.com/search?q=${encodeURIComponent(ghInput.trim())}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalLink size={12} />
+                      X
+                    </a>
+                  </div>
+                  <p className="quick-search-hint">{ui.quickLookupHint}</p>
+                </div>
+              )}
             </form>
           )}
 

@@ -3,6 +3,8 @@ import type { AppraisalProfile } from '../data/types';
 import { UI_TEXT, type Locale } from '../i18n/locale';
 import type { TrackedFace } from '../lib/faceTracker';
 import type { LiveOpticsSnapshot } from '../lib/liveOptics';
+import type { DailyOpticsEntry } from '../lib/opticsHistory';
+import type { VoiceCoachMetrics } from '../lib/voiceCoach';
 import { AppraisalHud } from './AppraisalHud';
 
 interface FaceOverlayProps {
@@ -24,6 +26,10 @@ interface FaceOverlayProps {
   opticsMode?: boolean;
   liveOptics?: LiveOpticsSnapshot | null;
   onBindData?: () => void;
+  voiceCoachActive?: boolean;
+  voiceCoach?: VoiceCoachMetrics | null;
+  onToggleVoiceCoach?: () => void;
+  opticsHistory?: DailyOpticsEntry[];
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -47,6 +53,10 @@ export function FaceOverlay({
   opticsMode = false,
   liveOptics = null,
   onBindData,
+  voiceCoachActive = false,
+  voiceCoach = null,
+  onToggleVoiceCoach,
+  opticsHistory = [],
 }: FaceOverlayProps) {
   const text = UI_TEXT[locale];
   const isWide = viewport.width >= 740 && viewport.width > viewport.height * 0.9;
@@ -291,6 +301,10 @@ export function FaceOverlay({
           opticsMode={opticsMode}
           liveOptics={liveOptics}
           onBindData={onBindData}
+          voiceCoachActive={voiceCoachActive}
+          voiceCoach={voiceCoach}
+          onToggleVoiceCoach={onToggleVoiceCoach}
+          opticsHistory={opticsHistory}
         />
       </div>
     </div>

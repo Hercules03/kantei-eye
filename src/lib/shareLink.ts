@@ -72,6 +72,43 @@ export function clearSharedHash(): void {
   }
 }
 
+const GH_PREFIX = 'gh=';
+
+/**
+ * Extracts a public GitHub username from `#gh=<user>` or `?gh=<user>` deep link.
+ */
+export function readSharedGitHubUsername(): string | null {
+  if (typeof window === 'undefined') return null;
+  const hash = window.location.hash.replace(/^#/, '');
+  let candidate = '';
+  if (hash.startsWith(GH_PREFIX)) {
+    candidate = hash.slice(GH_PREFIX.length).split('&')[0];
+  } else {
+    const params = new URLSearchParams(window.location.search);
+    candidate = params.get('gh') ?? '';
+  }
+  const cleaned = decodeURIComponent(candidate).trim().replace(/^@/, '');
+  if (!cleaned || !/^[a-zA-Z0-9-]{1,39}$/.test(cleaned)) return null;
+  return cleaned;
+}
+
+export function clearGitHubDeepLink(): void {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  let changed = false;
+  if (url.searchParams.has('gh')) {
+    url.searchParams.delete('gh');
+    changed = true;
+  }
+  if (url.hash.startsWith(`#${GH_PREFIX}`)) {
+    url.hash = '';
+    changed = true;
+  }
+  if (changed) {
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  }
+}
+
 export async function generateQrDataUrl(url: string): Promise<string> {
   return await QRCode.toDataURL(url, {
     width: 240,

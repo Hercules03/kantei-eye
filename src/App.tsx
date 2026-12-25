@@ -27,6 +27,7 @@ import { FaceOverlay } from './components/FaceOverlay';
 import { ImportModal } from './components/ImportModal';
 import { QuizModal } from './components/QuizModal';
 import { RosterModal } from './components/RosterModal';
+import { fetchGitHubProfile } from './data/profileParser';
 import {
   getOverallRank,
   getPresetProfiles,
@@ -58,9 +59,24 @@ import {
 } from './lib/faceTracker';
 import { detectHandGesture, getHandLandmarker } from './lib/handGesture';
 import { LiveOpticsTracker, type LiveOpticsSnapshot } from './lib/liveOptics';
+import {
+  loadOpticsHistory,
+  recordOpticsSample,
+  type DailyOpticsEntry,
+} from './lib/opticsHistory';
 import { scanQrBadgeFromVideo } from './lib/qrScanner';
-import { clearSharedHash, readSharedProfileFromHash } from './lib/shareLink';
+import {
+  clearGitHubDeepLink,
+  clearSharedHash,
+  readSharedGitHubUsername,
+  readSharedProfileFromHash,
+} from './lib/shareLink';
 import { playCaptureSfx, playLockOnSfx, playRerollSfx } from './lib/soundFx';
+import {
+  isVoiceCoachSupported,
+  startVoiceCoach,
+  type VoiceCoachMetrics,
+} from './lib/voiceCoach';
 import { isVoiceSupported, startVoiceCommands, type VoiceAction } from './lib/voiceCommands';
 
 type StageMode = 'idle' | 'demo' | 'camera' | 'photo';
@@ -112,7 +128,10 @@ export function App() {
   // Futuristic sensor toggles & real optical telemetry mode (zero fake random defaults on live camera)
   const [opticsMode, setOpticsMode] = useState(true);
   const [liveOptics, setLiveOptics] = useState<LiveOpticsSnapshot | null>(null);
+  const [opticsHistory, setOpticsHistory] = useState<DailyOpticsEntry[]>(() => loadOpticsHistory());
   const [hasBoundProfile, setHasBoundProfile] = useState(false);
+  const [voiceCoachActive, setVoiceCoachActive] = useState(false);
+  const [voiceCoach, setVoiceCoach] = useState<VoiceCoachMetrics | null>(null);
   const [meshEnabled, setMeshEnabled] = useState(true);
   const [exprEnabled, setExprEnabled] = useState(false);
   const [landmarkerStatus, setLandmarkerStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -143,6 +162,7 @@ export function App() {
   const hudTopRef = useRef<number>(window.innerHeight - 208);
   const lastLandmarkerTimeRef = useRef<number>(0);
   const lastOpticsEmitRef = useRef<number>(0);
+  const lastHistorySaveRef = useRef<number>(0);
   const opticsTrackerRef = useRef<LiveOpticsTracker>(new LiveOpticsTracker());
   const lastHandTimeRef = useRef<number>(0);
   const lastPinchRef = useRef<number>(0);
@@ -184,9 +204,10 @@ export function App() {
     };
   }, [stageMode]);
 
-  // Open shared #card=... profile automatically if launched from a QR / share link.
+  // Open shared #card=... or #gh=username / ?gh=username automatically on boot.
   useEffect(() => {
-    const shared = readSharedProfileFromHash(getInitialLocale());
+    const initLocale = getInitialLocale();
+    const shared = readSharedProfileFromHash(initLocale);
     if (shared) {
       setProfile(shared);
       setHasBoundProfile(true);
@@ -194,7 +215,26 @@ export function App() {
       setScanKey(`${shared.id}-shared`);
       setStageMode('demo');
       clearSharedHash();
-      showToast(UI_TEXT[getInitialLocale()].sharedToast);
+      showToast(UI_TEXT[initLocale].sharedToast);
+      return;
+    }
+
+    const ghUser = readSharedGitHubUsername();
+    if (ghUser) {
+      clearGitHubDeepLink();
+      showToast(UI_TEXT[initLocale].ghDeepLinkLoading(ghUser));
+      void fetchGitHubProfile(ghUser, initLocale).then((res) => {
+        if (res.profile) {
+          setProfile(res.profile);
+          setHasBoundProfile(true);
+          setOpticsMode(false);
+          setScanKey(`${res.profile.id}-ghlink`);
+          setStageMode('demo');
+          showToast(UI_TEXT[initLocale].ghDeepLinkLoaded(ghUser));
+        } else if (res.error) {
+          showToast(res.error);
+        }
+      });
     }
   }, [showToast]);
 
@@ -451,6 +491,10 @@ export function App() {
                   if (now - lastOpticsEmitRef.current >= 160) {
                     lastOpticsEmitRef.current = now;
                     setLiveOptics(snap);
+                    if (snap.warmed && now - lastHistorySaveRef.current >= 5000) {
+                      lastHistorySaveRef.current = now;
+                      setOpticsHistory((prev) => recordOpticsSample(prev, snap));
+                    }
                   }
                 }
               } else {
@@ -778,6 +822,26 @@ export function App() {
     return stop;
   }, [voiceEnabled, locale, showToast]);
 
+  // Opt-in Interview Voice Pace & Pause Coach
+  useEffect(() => {
+    if (!voiceCoachActive) return;
+    if (!isVoiceCoachSupported()) {
+      showToast(UI_TEXT[locale].coachUnsupported);
+      setVoiceCoachActive(false);
+      return;
+    }
+
+    const stop = startVoiceCoach(
+      locale,
+      (metrics) => setVoiceCoach(metrics),
+      () => {
+        setVoiceCoachActive(false);
+        showToast(UI_TEXT[locale].coachUnsupported);
+      },
+    );
+    return stop;
+  }, [voiceCoachActive, locale, showToast]);
+
   // Opt-in Hand-Gesture Control (Pinch = switch/scan, Open Palm hold 650ms = capture PNG)
   useEffect(() => {
     if (stageMode !== 'camera' || !handEnabled) {
@@ -874,6 +938,21 @@ export function App() {
           applyProfile(found.profile, 'lock');
           setQrScanEnabled(false);
           showToast(UI_TEXT[locale].qrBadgeLoaded);
+          return;
+        }
+        if (found?.githubUser && found.raw && found.raw !== lastQrPayloadRef.current) {
+          lastQrPayloadRef.current = found.raw;
+          setQrScanEnabled(false);
+          const ghUser = found.githubUser;
+          showToast(UI_TEXT[locale].ghDeepLinkLoading(ghUser));
+          void fetchGitHubProfile(ghUser, locale).then((res) => {
+            if (res.profile) {
+              applyProfile(res.profile, 'lock');
+              showToast(UI_TEXT[locale].ghDeepLinkLoaded(ghUser));
+            } else if (res.error) {
+              showToast(res.error);
+            }
+          });
           return;
         }
       }
@@ -1107,7 +1186,10 @@ export function App() {
             type="button"
             className={`expr-pill ${voiceEnabled ? 'is-on' : ''}`}
             aria-pressed={voiceEnabled}
-            onClick={() => setVoiceEnabled((prev) => !prev)}
+            onClick={() => {
+              if (!voiceEnabled && voiceCoachActive) setVoiceCoachActive(false);
+              setVoiceEnabled((prev) => !prev);
+            }}
           >
             {voiceEnabled ? <Mic size={12} /> : <MicOff size={12} />}
             <span className="pill-label-full">{voiceEnabled ? text.voiceListening : text.voiceBtn}</span>
@@ -1222,6 +1304,13 @@ export function App() {
             opticsMode={stageMode === 'camera' && opticsMode}
             liveOptics={liveOptics}
             onBindData={() => setActiveModal('import')}
+            voiceCoachActive={voiceCoachActive}
+            voiceCoach={voiceCoach}
+            onToggleVoiceCoach={() => {
+              if (!voiceCoachActive && voiceEnabled) setVoiceEnabled(false);
+              setVoiceCoachActive((v) => !v);
+            }}
+            opticsHistory={opticsHistory}
           />
 
           <nav className="bottom-dock" aria-label={text.hudAriaPrefix}>

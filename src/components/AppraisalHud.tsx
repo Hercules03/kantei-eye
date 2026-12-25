@@ -6,6 +6,8 @@ import {
   ChevronDown,
   ChevronUp,
   Database,
+  Mic,
+  MicOff,
   Radio,
   ShieldCheck,
   Sparkles,
@@ -18,6 +20,8 @@ import {
 import { STAT_META, type AppraisalProfile, type Rank } from '../data/types';
 import { UI_TEXT, type Locale } from '../i18n/locale';
 import type { LiveOpticsSnapshot } from '../lib/liveOptics';
+import type { DailyOpticsEntry } from '../lib/opticsHistory';
+import type { VoiceCoachMetrics } from '../lib/voiceCoach';
 import { TrajectoryChart } from './TrajectoryChart';
 
 interface AppraisalHudProps {
@@ -35,6 +39,39 @@ interface AppraisalHudProps {
   opticsMode?: boolean;
   liveOptics?: LiveOpticsSnapshot | null;
   onBindData?: () => void;
+  voiceCoachActive?: boolean;
+  voiceCoach?: VoiceCoachMetrics | null;
+  onToggleVoiceCoach?: () => void;
+  opticsHistory?: DailyOpticsEntry[];
+}
+
+function OpticsHistorySparkline({ entries }: { entries: DailyOpticsEntry[] }) {
+  const w = 280;
+  const h = 44;
+  const padX = 6;
+  const padY = 6;
+  const pointsOf = (key: 'gaze' | 'stability' | 'lighting') => {
+    if (entries.length === 1) {
+      const y = padY + (1 - entries[0][key] / 100) * (h - padY * 2);
+      return `${padX},${y} ${w - padX},${y}`;
+    }
+    return entries
+      .map((e, i) => {
+        const x = padX + (i / (entries.length - 1)) * (w - padX * 2);
+        const y = padY + (1 - e[key] / 100) * (h - padY * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      })
+      .join(' ');
+  };
+
+  return (
+    <svg className="traj-svg" viewBox={`0 0 ${w} ${h}`} aria-label="Optical telemetry history">
+      <line x1={padX} y1={h - padY} x2={w - padX} y2={h - padY} stroke="rgba(92,225,255,0.16)" strokeWidth="0.8" />
+      <polyline points={pointsOf('lighting')} fill="none" stroke="#f6c967" strokeWidth="1.4" strokeLinecap="round" />
+      <polyline points={pointsOf('stability')} fill="none" stroke="#5ce1ff" strokeWidth="1.5" strokeLinecap="round" />
+      <polyline points={pointsOf('gaze')} fill="none" stroke="#4ade80" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 function rankClass(rank: Rank): string {
@@ -63,6 +100,10 @@ export function AppraisalHud({
   opticsMode = false,
   liveOptics = null,
   onBindData,
+  voiceCoachActive = false,
+  voiceCoach = null,
+  onToggleVoiceCoach,
+  opticsHistory = [],
 }: AppraisalHudProps) {
   const overallRank = getOverallRank(profile);
   const ambLevel = getAmbitionLevel(profile.ambition.score);
@@ -186,6 +227,60 @@ export function AppraisalHud({
               </div>
               {!isMini && <p className="ambition-quote">{text.opticsNotice}</p>}
             </div>
+
+            {!isMini && onToggleVoiceCoach && (
+              <div className="coach-box">
+                <div className="coach-head">
+                  <span className="coach-title">{text.coachTitle}</span>
+                  <button
+                    type="button"
+                    className={`coach-toggle ${voiceCoachActive ? 'is-on' : ''}`}
+                    onClick={onToggleVoiceCoach}
+                  >
+                    {voiceCoachActive ? <MicOff size={12} /> : <Mic size={12} />}
+                    <span>{voiceCoachActive ? text.coachStop : text.coachStart}</span>
+                  </button>
+                </div>
+                {voiceCoach && (
+                  <>
+                    <div className="coach-metrics">
+                      <div className="coach-metric">
+                        <strong>{voiceCoach.wpm}</strong>
+                        <span>WPM · {text.coachPaceLabels[voiceCoach.pace]}</span>
+                      </div>
+                      <div className="coach-metric">
+                        <strong>{voiceCoach.fillers}</strong>
+                        <span>FILLERS</span>
+                      </div>
+                      <div className="coach-metric">
+                        <strong>{voiceCoach.speakingPct}%</strong>
+                        <span>TALK / {voiceCoach.elapsedSec}s</span>
+                      </div>
+                    </div>
+                    {voiceCoach.lastSnippet && (
+                      <p className="coach-snippet">“{voiceCoach.lastSnippet}”</p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {!isMini && opticsHistory.length > 0 && (
+              <div className="history-box">
+                <div className="coach-head">
+                  <span className="coach-title">{text.historyTitle}</span>
+                  <span className="optics-luma">
+                    {text.historyDays(opticsHistory.length)}
+                  </span>
+                </div>
+                <OpticsHistorySparkline entries={opticsHistory} />
+                <div className="radar-legend">
+                  <span><i className="hist-swatch hist-swatch--gaze" />GAZE</span>
+                  <span><i className="hist-swatch hist-swatch--stab" />STAB</span>
+                  <span><i className="hist-swatch hist-swatch--light" />LIGHT</span>
+                </div>
+              </div>
+            )}
 
             {!isMini && onBindData && (
               <button type="button" className="optics-bind-btn" onClick={onBindData}>
