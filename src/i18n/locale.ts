@@ -161,6 +161,11 @@ export interface UiStrings {
   ghDeepLinkLoaded: (u: string) => string;
   quickLookupLabel: string;
   quickLookupHint: string;
+  glassModeTitle: string;
+  nfcTitle: string;
+  nfcDesc: string;
+  nfcCopyBtn: string;
+  nfcCopiedBtn: string;
   rosterTabPresets: string;
   rosterTabSaved: string;
   rosterTabDuo: string;
@@ -425,6 +430,11 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     ghDeepLinkLoaded: (u) => `已由連結載入 @${u}`,
     quickLookupLabel: '公開資料快速搜尋（手動輸入）',
     quickLookupHint: '不作人臉辨識；僅依你主動輸入的姓名或帳號開啟公開頁面搜尋。',
+    glassModeTitle: 'Waveguide 鏡片模式（極簡單色綠）',
+    nfcTitle: 'NFC 貼紙設定（iPhone / Android 免 App 即碰即開）',
+    nfcDesc: '用 NFC Tools 將此網址寫入 NTAG213/215 貼紙（Record Type: URL）。別人手機一碰即直連你嘅 live 視界。',
+    nfcCopyBtn: '複製 NFC URL',
+    nfcCopiedBtn: '已複製',
     rosterTabPresets: '範本檔案',
     rosterTabSaved: 'INDEX 編隊',
     rosterTabDuo: '雙核相性',
@@ -703,6 +713,11 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     ghDeepLinkLoaded: (u) => `リンクから @${u} を読込済`,
     quickLookupLabel: '公開プロフィール検索（手動入力）',
     quickLookupHint: '顔認識による個人特定は行わず、入力した公開名・IDの検索のみ開きます。',
+    glassModeTitle: 'Waveguide レンズモード（単色グリーン）',
+    nfcTitle: 'NFC ステッカー設定（アプリ不要で即起動）',
+    nfcDesc: 'NFC Tools でこの URL を NTAG213/215 へ書き込み（URL レコード）。かざすだけで即ライブ連携。',
+    nfcCopyBtn: 'NFC URL コピー',
+    nfcCopiedBtn: 'コピー済',
     rosterTabPresets: '範本',
     rosterTabSaved: 'INDEX',
     rosterTabDuo: '相性',

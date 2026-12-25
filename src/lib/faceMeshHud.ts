@@ -54,9 +54,10 @@ function drawIrisReticle(
   x: number,
   y: number,
   radius: number,
+  waveguide = false,
 ) {
   ctx.save();
-  ctx.strokeStyle = 'rgba(92, 225, 255, 0.72)';
+  ctx.strokeStyle = waveguide ? 'rgba(92, 255, 157, 0.84)' : 'rgba(92, 225, 255, 0.72)';
   ctx.lineWidth = 0.95;
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -74,7 +75,7 @@ function drawIrisReticle(
   ctx.lineTo(x, y + tick);
   ctx.stroke();
 
-  ctx.fillStyle = 'rgba(186, 238, 255, 0.82)';
+  ctx.fillStyle = waveguide ? 'rgba(184, 255, 178, 0.92)' : 'rgba(186, 238, 255, 0.82)';
   ctx.beginPath();
   ctx.arc(x, y, 1.2, 0, Math.PI * 2);
   ctx.fill();
@@ -86,6 +87,7 @@ function drawPoseGizmo(
   originX: number,
   originY: number,
   pose: HeadPoseTelemetry,
+  waveguide = false,
 ) {
   const len = 26;
   const yawRad = (pose.yaw * Math.PI) / 180;
@@ -101,11 +103,17 @@ function drawPoseGizmo(
     return [originX + x3 * len, originY - y2 * len];
   };
 
-  const axes: Array<[number, number, number, string]> = [
-    [1, 0, 0, 'rgba(92, 225, 255, 0.9)'],
-    [0, 1, 0, 'rgba(246, 201, 103, 0.88)'],
-    [0, 0, 1, 'rgba(230, 249, 255, 0.85)'],
-  ];
+  const axes: Array<[number, number, number, string]> = waveguide
+    ? [
+        [1, 0, 0, 'rgba(92, 255, 157, 0.95)'],
+        [0, 1, 0, 'rgba(184, 255, 106, 0.9)'],
+        [0, 0, 1, 'rgba(218, 255, 224, 0.9)'],
+      ]
+    : [
+        [1, 0, 0, 'rgba(92, 225, 255, 0.9)'],
+        [0, 1, 0, 'rgba(246, 201, 103, 0.88)'],
+        [0, 0, 1, 'rgba(230, 249, 255, 0.85)'],
+      ];
 
   ctx.save();
   ctx.lineWidth = 1.2;
@@ -137,6 +145,7 @@ export interface MeshRenderPayload {
   viewportHeight: number;
   mirrored: boolean;
   clipBottomPx?: number;
+  waveguide?: boolean;
 }
 
 /**
@@ -158,6 +167,7 @@ export function renderSpatialTelemetry(
     viewportHeight,
     mirrored,
     clipBottomPx = 0,
+    waveguide = false,
   } = payload;
 
   ctx.clearRect(0, 0, viewportWidth, viewportHeight);
@@ -181,7 +191,7 @@ export function renderSpatialTelemetry(
       faceLandmarks,
       FaceLandmarker.FACE_LANDMARKS_TESSELATION,
       toScreen,
-      'rgba(92, 225, 255, 0.11)',
+      waveguide ? 'rgba(92, 255, 157, 0.14)' : 'rgba(92, 225, 255, 0.11)',
       0.55,
     );
 
@@ -191,7 +201,7 @@ export function renderSpatialTelemetry(
       faceLandmarks,
       FaceLandmarker.FACE_LANDMARKS_FACE_OVAL,
       toScreen,
-      'rgba(92, 225, 255, 0.42)',
+      waveguide ? 'rgba(92, 255, 157, 0.56)' : 'rgba(92, 225, 255, 0.42)',
       0.9,
     );
 
@@ -201,7 +211,7 @@ export function renderSpatialTelemetry(
       faceLandmarks,
       FaceLandmarker.FACE_LANDMARKS_LEFT_EYE,
       toScreen,
-      'rgba(186, 238, 255, 0.56)',
+      waveguide ? 'rgba(184, 255, 198, 0.72)' : 'rgba(186, 238, 255, 0.56)',
       0.85,
     );
     drawConnectorSet(
@@ -209,7 +219,7 @@ export function renderSpatialTelemetry(
       faceLandmarks,
       FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE,
       toScreen,
-      'rgba(186, 238, 255, 0.56)',
+      waveguide ? 'rgba(184, 255, 198, 0.72)' : 'rgba(186, 238, 255, 0.56)',
       0.85,
     );
 
@@ -222,16 +232,16 @@ export function renderSpatialTelemetry(
       const [rx, ry] = toScreen(rIris);
       const iod = Math.hypot(rx - lx, ry - ly);
       irisRadius = Math.max(4.5, Math.min(8, iod * 0.065));
-      drawIrisReticle(ctx, lx, ly, irisRadius);
-      drawIrisReticle(ctx, rx, ry, irisRadius);
+      drawIrisReticle(ctx, lx, ly, irisRadius, waveguide);
+      drawIrisReticle(ctx, rx, ry, irisRadius, waveguide);
     } else {
       if (lIris) {
         const [lx, ly] = toScreen(lIris);
-        drawIrisReticle(ctx, lx, ly, irisRadius);
+        drawIrisReticle(ctx, lx, ly, irisRadius, waveguide);
       }
       if (rIris) {
         const [rx, ry] = toScreen(rIris);
-        drawIrisReticle(ctx, rx, ry, irisRadius);
+        drawIrisReticle(ctx, rx, ry, irisRadius, waveguide);
       }
     }
 
@@ -239,7 +249,7 @@ export function renderSpatialTelemetry(
     const nose = faceLandmarks[1];
     if (nose && pose) {
       const [nx, ny] = toScreen(nose);
-      drawPoseGizmo(ctx, nx, ny, pose);
+      drawPoseGizmo(ctx, nx, ny, pose, waveguide);
 
       // High-contrast floating CAD pill pinned safely above the HUD card edge (never over skin)
       const isCompactView = viewportWidth < 740 || viewportWidth <= viewportHeight * 0.9;
@@ -263,21 +273,21 @@ export function renderSpatialTelemetry(
       }
 
       ctx.save();
-      ctx.fillStyle = 'rgba(2, 10, 24, 0.72)';
-      ctx.strokeStyle = 'rgba(92, 225, 255, 0.34)';
+      ctx.fillStyle = waveguide ? 'rgba(0, 8, 2, 0.78)' : 'rgba(2, 10, 24, 0.72)';
+      ctx.strokeStyle = waveguide ? 'rgba(92, 255, 157, 0.56)' : 'rgba(92, 225, 255, 0.34)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.roundRect(chipX, chipY, chipW, chipH, 4);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(92, 225, 255, 0.9)';
+      ctx.fillStyle = waveguide ? '#5cff9d' : 'rgba(92, 225, 255, 0.9)';
       ctx.fillRect(chipX, chipY + 4, 2, chipH - 8);
 
       ctx.font = '600 10.5px "Rajdhani", ui-monospace, monospace';
-      ctx.fillStyle = 'rgba(218, 247, 255, 0.94)';
+      ctx.fillStyle = waveguide ? '#b8ffcf' : 'rgba(218, 247, 255, 0.94)';
       ctx.fillText(line1, chipX + 8, chipY + 12.5);
-      ctx.fillStyle = 'rgba(246, 201, 103, 0.92)';
+      ctx.fillStyle = waveguide ? '#b8ff6a' : 'rgba(246, 201, 103, 0.92)';
       ctx.fillText(line2, chipX + 8, chipY + 24.5);
       ctx.restore();
     }

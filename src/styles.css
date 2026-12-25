@@ -922,6 +922,124 @@ select {
   color: var(--text-dim);
 }
 
+/* NFC Tag Setup Block inside Capture Modal */
+.nfc-setup-box {
+  width: 100%;
+  margin-top: 6px;
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: rgba(2, 11, 24, 0.72);
+  border: 1px solid rgba(92, 225, 255, 0.28);
+}
+
+.nfc-setup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nfc-setup-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #a8ecff;
+}
+
+.nfc-setup-desc {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+
+/* Waveguide Monochrome Emerald Smart-Glass Mode (Even Realities G1 inspired) */
+.top-btn.is-glass-btn-on {
+  border-color: #5cff9d;
+  background: rgba(4, 38, 18, 0.85);
+  color: #5cff9d;
+  box-shadow: 0 0 12px rgba(92, 255, 157, 0.32);
+}
+
+.app-shell.is-glass-mode {
+  --holo-abyss: #010603;
+  --holo-cyan: #5cff9d;
+  --holo-cyan-soft: rgba(92, 255, 157, 0.26);
+  --holo-cyan-line: rgba(92, 255, 157, 0.7);
+  --holo-gold: #b8ff6a;
+  --holo-mint: #5cff9d;
+  --holo-amber: #b8ff6a;
+  --holo-coral: #e8ff7a;
+  --text-main: #d8ffe4;
+  --text-sub: rgba(152, 255, 188, 0.82);
+  --text-dim: rgba(92, 255, 157, 0.62);
+}
+
+.app-shell.is-glass-mode .holo-backdrop {
+  background: radial-gradient(circle at 50% 42%, rgba(8, 44, 22, 0.32), #000401 76%);
+}
+
+.app-shell.is-glass-mode .holo-shell {
+  filter: none;
+}
+
+.app-shell.is-glass-mode .holo-panel {
+  background: rgba(0, 10, 4, 0.72);
+  border: 1px solid rgba(92, 255, 157, 0.68);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  clip-path: none;
+  border-radius: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.app-shell.is-glass-mode .holo-scanline,
+.app-shell.is-glass-mode .ssr-shimmer {
+  display: none;
+}
+
+.app-shell.is-glass-mode .bar-current,
+.app-shell.is-glass-mode .bar-optics {
+  background: #5cff9d;
+  box-shadow: none;
+}
+
+.app-shell.is-glass-mode .bar-potential {
+  background: repeating-linear-gradient(
+    -55deg,
+    rgba(92, 255, 157, 0.34) 0px,
+    rgba(92, 255, 157, 0.34) 3px,
+    transparent 3px,
+    transparent 6px
+  );
+  border-right-color: #b8ff6a;
+}
+
+.app-shell.is-glass-mode .bottom-dock,
+.app-shell.is-glass-mode .top-btn,
+.app-shell.is-glass-mode .expr-pill {
+  background: rgba(0, 12, 5, 0.8);
+  border-color: rgba(92, 255, 157, 0.45);
+  backdrop-filter: none;
+}
+
+.app-shell.is-glass-mode .dock-btn--primary,
+.app-shell.is-glass-mode .expr-pill.is-qr-on,
+.app-shell.is-glass-mode .expr-pill.is-on {
+  background: rgba(14, 62, 32, 0.78);
+  border-color: #5cff9d;
+  color: #d8ffe4;
+  box-shadow: none;
+}
+
+.app-shell.is-glass-mode .reticle-tag {
+  fill: #5cff9d;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.app-shell.is-glass-mode .camera-video {
+  filter: contrast(1.06) brightness(0.88);
+}
+
 .radar-wrap {
   display: flex;
   flex-direction: column;

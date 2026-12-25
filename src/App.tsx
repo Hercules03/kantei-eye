@@ -5,6 +5,7 @@ import {
   FileText,
   FlipHorizontal2,
   FileJson2,
+  Glasses,
   Globe,
   Hand,
   ImagePlus,
@@ -82,6 +83,16 @@ import { isVoiceSupported, startVoiceCommands, type VoiceAction } from './lib/vo
 type StageMode = 'idle' | 'demo' | 'camera' | 'photo';
 type ActiveModal = 'none' | 'roster' | 'quiz' | 'import' | 'capture';
 const SFX_STORAGE_KEY = 'kantei-eye-sfx';
+const GLASS_STORAGE_KEY = 'kantei-eye-glass';
+
+function getInitialGlass(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(GLASS_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 function getInitialSfx(): boolean {
   if (typeof window === 'undefined') return true;
@@ -107,6 +118,7 @@ export function App() {
   const [locale, setLocale] = useState<Locale>(() => getInitialLocale());
   const text = UI_TEXT[locale];
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => getInitialSfx());
+  const [glassMode, setGlassMode] = useState<boolean>(() => getInitialGlass());
   const [stageMode, setStageMode] = useState<StageMode>('idle');
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const [mirrored, setMirrored] = useState(true);
@@ -177,7 +189,9 @@ export function App() {
   const lastQrPayloadRef = useRef<string>('');
   const toastTimerRef = useRef<number | null>(null);
   const fpsCounterRef = useRef<{ frames: number; start: number }>({ frames: 0, start: 0 });
+  const glassModeRef = useRef<boolean>(glassMode);
   mirroredRef.current = mirrored;
+  glassModeRef.current = glassMode;
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -333,6 +347,14 @@ export function App() {
       // Ignore storage access errors.
     }
   }, [sfxEnabled]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(GLASS_STORAGE_KEY, glassMode ? '1' : '0');
+    } catch {
+      // Ignore storage access errors.
+    }
+  }, [glassMode]);
 
   useEffect(() => {
     saveRoster(roster);
@@ -584,6 +606,7 @@ export function App() {
           viewportHeight: h,
           mirrored: mirroredRef.current,
           clipBottomPx: !isWide ? Math.max(0, h - hudTopRef.current) : 0,
+          waveguide: glassModeRef.current,
         });
       }
       rafId = requestAnimationFrame(draw);
@@ -994,7 +1017,7 @@ export function App() {
   }, [stageMode, qrScanEnabled, locale]);
 
   return (
-    <main className="app-shell">
+    <main className={`app-shell ${glassMode ? 'is-glass-mode' : ''}`}>
       <input
         ref={entryFileRef}
         type="file"
@@ -1097,6 +1120,16 @@ export function App() {
         </div>
 
         <div className="top-actions">
+          <button
+            type="button"
+            className={`top-btn ${glassMode ? 'is-glass-btn-on' : ''}`}
+            onClick={() => setGlassMode((g) => !g)}
+            aria-pressed={glassMode}
+            aria-label={text.glassModeTitle}
+            title={text.glassModeTitle}
+          >
+            <Glasses size={14} />
+          </button>
           <button
             type="button"
             className="top-btn"
@@ -1337,6 +1370,7 @@ export function App() {
             scanKey={scanKey}
             isDemo={stageMode === 'demo'}
             meshActive={stageMode === 'camera' && meshEnabled}
+            waveguide={glassMode}
             isSearchingFace={stageMode === 'camera' && trackerStatus === 'ready'}
             isSaved={isCurrentSaved}
             onSaveRetainer={handleSaveRetainer}

@@ -334,7 +334,35 @@ export function CaptureModal({
                 </div>
               )}
 
-              {qrMode === 'card' && <p className="field-hint capture-hint">{ui.qrHint}</p>}
+              {qrMode === 'card' && (
+                <>
+                  <p className="field-hint capture-hint">{ui.qrHint}</p>
+                  <div className="nfc-setup-box">
+                    <div className="nfc-setup-head">
+                      <span className="nfc-setup-title">{ui.nfcTitle}</span>
+                      <button
+                        type="button"
+                        className="btn-secondary btn-sm"
+                        onClick={() => {
+                          const base = `${window.location.origin}${window.location.pathname}`;
+                          const ghHandle = profile.titleEn.startsWith('@')
+                            ? profile.titleEn.slice(1)
+                            : '';
+                          const nfcUrl =
+                            profile.source === 'github' && ghHandle
+                              ? `${base}#gh=${encodeURIComponent(ghHandle)}`
+                              : shareUrl;
+                          void copyText(nfcUrl, 'nfc');
+                        }}
+                      >
+                        {copiedField === 'nfc' ? <Check size={12} /> : <Copy size={12} />}
+                        {copiedField === 'nfc' ? ui.nfcCopiedBtn : ui.nfcCopyBtn}
+                      </button>
+                    </div>
+                    <p className="nfc-setup-desc">{ui.nfcDesc}</p>
+                  </div>
+                </>
+              )}
               <div className="modal-actions modal-actions--split">
                 <button type="button" className="btn-ghost" onClick={onClose}>
                   <Camera size={15} />

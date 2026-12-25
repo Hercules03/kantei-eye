@@ -18,6 +18,8 @@ interface FaceOverlayProps {
   isDemo: boolean;
   /** True when user is on live camera with 3D facial wireframe active. */
   meshActive?: boolean;
+  /** True when Waveguide monochrome emerald smart-glass mode is active. */
+  waveguide?: boolean;
   /** True when user is on live camera but no face is currently locked. */
   isSearchingFace: boolean;
   isSaved?: boolean;
@@ -46,6 +48,7 @@ export function FaceOverlay({
   scanKey,
   isDemo,
   meshActive = false,
+  waveguide = false,
   isSearchingFace,
   isSaved,
   onSaveRetainer,
@@ -219,13 +222,17 @@ export function FaceOverlay({
                 w={face.width}
                 h={face.height}
                 color={
-                  isActive
-                    ? hideBox
-                      ? 'rgba(92, 225, 255, 0.5)'
-                      : '#5ce1ff'
-                    : 'rgba(148, 214, 246, 0.62)'
+                  waveguide
+                    ? isActive
+                      ? 'rgba(92, 255, 157, 0.9)'
+                      : 'rgba(92, 255, 157, 0.45)'
+                    : isActive
+                      ? hideBox
+                        ? 'rgba(92, 225, 255, 0.5)'
+                        : '#5ce1ff'
+                      : 'rgba(148, 214, 246, 0.62)'
                 }
-                thin={hideBox}
+                thin={hideBox || waveguide}
               />
               <text
                 x={face.x}
@@ -249,11 +256,11 @@ export function FaceOverlay({
             <polyline
               points={`${reticleAnchorX},${reticleAnchorY} ${tetherElbowX},${tetherElbowY} ${panelAnchorX},${panelAnchorY}`}
               fill="none"
-              stroke="rgba(92, 225, 255, 0.72)"
-              strokeWidth="1.5"
+              stroke={waveguide ? 'rgba(92, 255, 157, 0.72)' : 'rgba(92, 225, 255, 0.72)'}
+              strokeWidth={waveguide ? '1.1' : '1.5'}
             />
-            <circle cx={reticleAnchorX} cy={reticleAnchorY} r="3.5" fill="#5ce1ff" />
-            <circle cx={panelAnchorX} cy={panelAnchorY} r="3.5" fill="#5ce1ff" />
+            <circle cx={reticleAnchorX} cy={reticleAnchorY} r={waveguide ? '2.5' : '3.5'} fill={waveguide ? '#5cff9d' : '#5ce1ff'} />
+            <circle cx={panelAnchorX} cy={panelAnchorY} r={waveguide ? '2.5' : '3.5'} fill={waveguide ? '#5cff9d' : '#5ce1ff'} />
           </g>
         )}
       </svg>
