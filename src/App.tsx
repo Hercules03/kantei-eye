@@ -7,6 +7,7 @@ import {
   Globe,
   ImagePlus,
   ListChecks,
+  Smile,
   Sparkles,
   SwitchCamera,
   Users,
@@ -34,6 +35,12 @@ import {
   type Locale,
 } from './i18n/locale';
 import { renderAppraisalCardPng } from './lib/exportCard';
+import {
+  applyExpressionBuff,
+  detectExpressionBuff,
+  getFaceLandmarker,
+  type ExpressionBuff,
+} from './lib/expressionBuff';
 import {
   detectFaces,
   detectFacesInImage,
@@ -87,6 +94,10 @@ export function App() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoLoading, setPhotoLoading] = useState(false);
   const [trackerStatus, setTrackerStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [exprEnabled, setExprEnabled] = useState(false);
+  const [exprStatus, setExprStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [activeBuff, setActiveBuff] = useState<ExpressionBuff | null>(null);
+  const lastExprTimeRef = useRef<number>(0);
   const [viewport, setViewport] = useState(() => ({
     width: window.innerWidth,
     height: window.innerHeight,
@@ -495,6 +506,58 @@ export function App() {
     setStageMode('demo');
   };
 
+  const displayProfile =
+    stageMode === 'camera' && exprEnabled && activeBuff
+      ? applyExpressionBuff(profile, activeBuff, locale)
+      : profile;
+
+  // Lazy FaceLandmarker expression-buff loop (throttled ~6 FPS so phones stay cool).
+  useEffect(() => {
+    if (stageMode !== 'camera' || !exprEnabled) {
+      setExprStatus('idle');
+      setActiveBuff(null);
+      return;
+    }
+
+    let cancelled = false;
+    let rafId = 0;
+    lastExprTimeRef.current = 0;
+    setExprStatus('loading');
+
+    getFaceLandmarker()
+      .then((landmarker) => {
+        if (cancelled) return;
+        setExprStatus('ready');
+
+        const loop = (now: number) => {
+          if (cancelled) return;
+          const video = videoRef.current;
+          if (video && video.readyState >= 2 && now - lastExprTimeRef.current >= 165) {
+            lastExprTimeRef.current = now;
+            try {
+              const detected = detectExpressionBuff(landmarker, video, now);
+              setActiveBuff((prev) => (prev?.key === detected?.key ? prev : detected));
+            } catch {
+              // Skip transient frame errors.
+            }
+          }
+          rafId = requestAnimationFrame(loop);
+        };
+        rafId = requestAnimationFrame(loop);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setExprStatus('error');
+          setActiveBuff(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [stageMode, exprEnabled]);
+
   const handleCaptureCard = async () => {
     playCaptureSfx(sfxEnabled);
     setCaptureBlob(null);
@@ -505,7 +568,7 @@ export function App() {
       faces.find((f) => f.slotId === activeSlotId) ?? (faces.length > 0 ? faces[0] : null);
     try {
       const blob = await renderAppraisalCardPng({
-        profile,
+        profile: displayProfile,
         locale,
         video: stageMode === 'camera' ? videoRef.current : null,
         photo: stageMode === 'photo' ? photoRef.current : null,
@@ -687,6 +750,29 @@ export function App() {
         </div>
       )}
 
+      {/* Expression Buff floating pill (keeps mobile camera top bar uncrowded) */}
+      {stageMode === 'camera' && (
+        <button
+          type="button"
+          className={`expr-pill ${exprEnabled ? 'is-on' : ''} ${exprStatus === 'error' ? 'is-error' : ''}`}
+          aria-pressed={exprEnabled}
+          onClick={() => setExprEnabled((prev) => !prev)}
+        >
+          <Smile size={14} />
+          <span>
+            {!exprEnabled
+              ? text.exprBtnOff
+              : exprStatus === 'loading'
+                ? text.exprBtnLoading
+                : exprStatus === 'error'
+                  ? text.exprBtnError
+                  : activeBuff
+                    ? `${locale === 'ja' ? activeBuff.labelJa : activeBuff.labelZh} · ${locale === 'ja' ? activeBuff.summaryJa : activeBuff.summaryZh}`
+                    : text.exprBtnOff}
+          </span>
+        </button>
+      )}
+
       {/* Photo Loading Pill */}
       {stageMode === 'photo' && photoLoading && (
         <div className="searching-pill">
@@ -740,7 +826,7 @@ export function App() {
             activeSlotId={activeSlotId}
             onSelectFace={handleSelectFace}
             viewport={viewport}
-            profile={profile}
+            profile={displayProfile}
             locale={locale}
             scanKey={scanKey}
             isDemo={stageMode === 'demo'}
@@ -822,7 +908,7 @@ export function App() {
       {activeModal === 'capture' && (
         <CaptureModal
           locale={locale}
-          profile={profile}
+          profile={displayProfile}
           blob={captureBlob}
           loading={captureLoading}
           error={captureError}

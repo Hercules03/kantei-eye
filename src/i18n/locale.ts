@@ -45,6 +45,9 @@ export interface UiStrings {
   photoHint: string;
   photoLoading: string;
   photoExitBtn: string;
+  exprBtnOff: string;
+  exprBtnLoading: string;
+  exprBtnError: string;
   errNoGetUserMedia: string;
   errPermissionDenied: string;
   errNoCamera: string;
@@ -200,6 +203,9 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     photoHint: '完全本地辨識相片中所有人面，點擊任何目標即可切換鑑定卡並匯出 PNG。',
     photoLoading: '辨識相片人面中…',
     photoExitBtn: '換相',
+    exprBtnOff: '表情 Buff',
+    exprBtnLoading: '載入表情模型…',
+    exprBtnError: '表情模型失敗',
     errNoGetUserMedia:
       '瀏覽器未能開啟鏡頭。手機測試請用 HTTPS（npm run dev:mobile）並喺 Safari/Chrome 授權鏡頭。',
     errPermissionDenied: '鏡頭權限被拒絕。請喺瀏覽器設定允許鏡頭，或者先玩「演示模式 Demo」。',
@@ -373,6 +379,9 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     photoHint: '端末内で写真内の顔を全員検出し、タップで対象を切り替えて PNG 保存できます。',
     photoLoading: '写真内の顔を検出中…',
     photoExitBtn: '写真変更',
+    exprBtnOff: '表情バフ',
+    exprBtnLoading: 'モデル読込中…',
+    exprBtnError: '読込失敗',
     errNoGetUserMedia:
       'カメラを起動できませんでした。スマホ確認は HTTPS（npm run dev:mobile）でアクセスして権限を許可してください。',
     errPermissionDenied: 'カメラ権限が拒否されました。ブラウザ設定で許可するか、デモをお試しください。',
