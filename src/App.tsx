@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Camera,
   Dices,
+  FileText,
   FlipHorizontal2,
   FileJson2,
   Globe,
@@ -11,6 +12,7 @@ import {
   Mic,
   MicOff,
   QrCode,
+  Radio,
   ScanFace,
   Smile,
   Sparkles,
@@ -55,6 +57,7 @@ import {
   type TrackedFace,
 } from './lib/faceTracker';
 import { detectHandGesture, getHandLandmarker } from './lib/handGesture';
+import { LiveOpticsTracker, type LiveOpticsSnapshot } from './lib/liveOptics';
 import { scanQrBadgeFromVideo } from './lib/qrScanner';
 import { clearSharedHash, readSharedProfileFromHash } from './lib/shareLink';
 import { playCaptureSfx, playLockOnSfx, playRerollSfx } from './lib/soundFx';
@@ -106,7 +109,10 @@ export function App() {
   const [bootStageIdx, setBootStageIdx] = useState<number>(-1);
   const [fpsReadout, setFpsReadout] = useState<number>(0);
 
-  // Futuristic sensor toggles
+  // Futuristic sensor toggles & real optical telemetry mode (zero fake random defaults on live camera)
+  const [opticsMode, setOpticsMode] = useState(true);
+  const [liveOptics, setLiveOptics] = useState<LiveOpticsSnapshot | null>(null);
+  const [hasBoundProfile, setHasBoundProfile] = useState(false);
   const [meshEnabled, setMeshEnabled] = useState(true);
   const [exprEnabled, setExprEnabled] = useState(false);
   const [landmarkerStatus, setLandmarkerStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -136,6 +142,8 @@ export function App() {
   const mirroredRef = useRef<boolean>(mirrored);
   const hudTopRef = useRef<number>(window.innerHeight - 208);
   const lastLandmarkerTimeRef = useRef<number>(0);
+  const lastOpticsEmitRef = useRef<number>(0);
+  const opticsTrackerRef = useRef<LiveOpticsTracker>(new LiveOpticsTracker());
   const lastHandTimeRef = useRef<number>(0);
   const lastPinchRef = useRef<number>(0);
   const palmStartRef = useRef<number>(0);
@@ -181,6 +189,8 @@ export function App() {
     const shared = readSharedProfileFromHash(getInitialLocale());
     if (shared) {
       setProfile(shared);
+      setHasBoundProfile(true);
+      setOpticsMode(false);
       setScanKey(`${shared.id}-shared`);
       setStageMode('demo');
       clearSharedHash();
@@ -275,6 +285,9 @@ export function App() {
           audio: false,
         });
         streamRef.current = stream;
+        opticsTrackerRef.current.reset();
+        setLiveOptics(null);
+        setOpticsMode(!hasBoundProfile);
         setStageMode('camera');
         setMirrored(desiredFacing === 'user');
         if (videoRef.current) {
@@ -391,12 +404,13 @@ export function App() {
     };
   }, [stageMode]);
 
-  // Shared 3D Face Wireframe + Head Pose + Expression Buff loop (single FaceLandmarker pass!)
+  // Shared 3D Face Wireframe + Head Pose + Live Optics + Expression Buff loop (single FaceLandmarker pass!)
   useEffect(() => {
-    const needLandmarker = stageMode === 'camera' && (meshEnabled || exprEnabled);
+    const needLandmarker = stageMode === 'camera' && (meshEnabled || exprEnabled || opticsMode);
     if (!needLandmarker) {
       setLandmarkerStatus('idle');
       setActiveBuff(null);
+      setLiveOptics(null);
       latestFaceLmRef.current = null;
       latestPoseRef.current = null;
       return;
@@ -415,7 +429,7 @@ export function App() {
         const loop = (now: number) => {
           if (cancelled) return;
           const video = videoRef.current;
-          const minInterval = meshEnabled ? 62 : 165; // ~16 FPS for 3D mesh, ~6 FPS for buffs only
+          const minInterval = meshEnabled ? 62 : 130; // ~16 FPS for 3D mesh, ~8 FPS for optics/buffs
           if (video && video.readyState >= 2 && now - lastLandmarkerTimeRef.current >= minInterval) {
             lastLandmarkerTimeRef.current = now;
             try {
@@ -426,10 +440,27 @@ export function App() {
                 if (exprEnabled) {
                   setActiveBuff((prev) => (prev?.key === frame.buff?.key ? prev : frame.buff));
                 }
+                if (opticsMode && frame.pose) {
+                  const snap = opticsTrackerRef.current.update(
+                    video,
+                    frame.landmarks,
+                    frame.pose,
+                    frame.blendshapes,
+                    now,
+                  );
+                  if (now - lastOpticsEmitRef.current >= 160) {
+                    lastOpticsEmitRef.current = now;
+                    setLiveOptics(snap);
+                  }
+                }
               } else {
                 latestFaceLmRef.current = null;
                 latestPoseRef.current = null;
                 if (exprEnabled) setActiveBuff(null);
+                if (opticsMode && now - lastOpticsEmitRef.current >= 500) {
+                  lastOpticsEmitRef.current = now;
+                  setLiveOptics(null);
+                }
               }
             } catch {
               // Skip transient frame errors.
@@ -450,7 +481,7 @@ export function App() {
       cancelled = true;
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [stageMode, meshEnabled, exprEnabled]);
+  }, [stageMode, meshEnabled, exprEnabled, opticsMode]);
 
   // Paint unified high-DPI canvas for 3D Face Wireframe & Hand Skeleton
   useEffect(() => {
@@ -598,6 +629,10 @@ export function App() {
     if (activeSlotId !== null) slotProfilesRef.current.set(activeSlotId, next);
     setProfile(next);
     setScanKey(`${next.id}-${Date.now()}`);
+    if (next.source !== 'random') {
+      setHasBoundProfile(true);
+      setOpticsMode(false);
+    }
     if (sfxType === 'reroll') playRerollSfx(sfxEnabled);
     if (sfxType === 'lock') playLockOnSfx(sfxEnabled);
     triggerRarityHaptic(next);
@@ -694,6 +729,7 @@ export function App() {
         mirrored: mirroredRef.current,
         faceBox: activeFace,
         viewport,
+        liveOptics: stageMode === 'camera' && opticsMode ? liveOptics : null,
       });
       setCaptureBlob(blob);
     } catch {
@@ -1183,13 +1219,27 @@ export function App() {
             isSaved={isCurrentSaved}
             onSaveRetainer={handleSaveRetainer}
             onHudTopChange={handleHudTopChange}
+            opticsMode={stageMode === 'camera' && opticsMode}
+            liveOptics={liveOptics}
+            onBindData={() => setActiveModal('import')}
           />
 
           <nav className="bottom-dock" aria-label={text.hudAriaPrefix}>
-            <button type="button" className="dock-btn dock-btn--primary" onClick={handleReroll}>
-              <Dices size={17} />
-              <span>{text.dockReroll}</span>
-            </button>
+            {stageMode === 'camera' ? (
+              <button
+                type="button"
+                className="dock-btn dock-btn--primary"
+                onClick={() => setOpticsMode((m) => !m)}
+              >
+                {opticsMode ? <FileText size={17} /> : <Radio size={17} />}
+                <span>{opticsMode ? text.dockProfile : text.dockOptics}</span>
+              </button>
+            ) : (
+              <button type="button" className="dock-btn dock-btn--primary" onClick={handleReroll}>
+                <Dices size={17} />
+                <span>{text.dockReroll}</span>
+              </button>
+            )}
             <button type="button" className="dock-btn" onClick={() => setActiveModal('roster')}>
               <Users size={17} />
               <span>{text.dockPresets}</span>

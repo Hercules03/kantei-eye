@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { AppraisalProfile } from '../data/types';
 import { UI_TEXT, type Locale } from '../i18n/locale';
 import type { TrackedFace } from '../lib/faceTracker';
+import type { LiveOpticsSnapshot } from '../lib/liveOptics';
 import { AppraisalHud } from './AppraisalHud';
 
 interface FaceOverlayProps {
@@ -20,6 +21,9 @@ interface FaceOverlayProps {
   isSaved?: boolean;
   onSaveRetainer?: () => void;
   onHudTopChange?: (topPx: number) => void;
+  opticsMode?: boolean;
+  liveOptics?: LiveOpticsSnapshot | null;
+  onBindData?: () => void;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -40,6 +44,9 @@ export function FaceOverlay({
   isSaved,
   onSaveRetainer,
   onHudTopChange,
+  opticsMode = false,
+  liveOptics = null,
+  onBindData,
 }: FaceOverlayProps) {
   const text = UI_TEXT[locale];
   const isWide = viewport.width >= 740 && viewport.width > viewport.height * 0.9;
@@ -281,6 +288,9 @@ export function FaceOverlay({
           onToggleExpand={() => setMobileExpanded((prev) => !prev)}
           isSaved={isSaved}
           onSaveRetainer={onSaveRetainer}
+          opticsMode={opticsMode}
+          liveOptics={liveOptics}
+          onBindData={onBindData}
         />
       </div>
     </div>

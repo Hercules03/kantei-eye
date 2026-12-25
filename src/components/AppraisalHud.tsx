@@ -5,6 +5,8 @@ import {
   BookmarkPlus,
   ChevronDown,
   ChevronUp,
+  Database,
+  Radio,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
@@ -15,6 +17,8 @@ import {
 } from '../data/providers';
 import { STAT_META, type AppraisalProfile, type Rank } from '../data/types';
 import { UI_TEXT, type Locale } from '../i18n/locale';
+import type { LiveOpticsSnapshot } from '../lib/liveOptics';
+import { TrajectoryChart } from './TrajectoryChart';
 
 interface AppraisalHudProps {
   profile: AppraisalProfile;
@@ -27,6 +31,10 @@ interface AppraisalHudProps {
   onToggleExpand?: () => void;
   isSaved?: boolean;
   onSaveRetainer?: () => void;
+  /** When true, displays real-time measured camera optics instead of synthetic/profile stats. */
+  opticsMode?: boolean;
+  liveOptics?: LiveOpticsSnapshot | null;
+  onBindData?: () => void;
 }
 
 function rankClass(rank: Rank): string {
@@ -35,6 +43,12 @@ function rankClass(rank: Rank): string {
   if (rank === 'B') return 'rank-b';
   if (rank === 'C') return 'rank-c';
   return 'rank-de';
+}
+
+function opticsBarColor(val: number): string {
+  if (val >= 80) return 'is-opt-good';
+  if (val >= 58) return 'is-opt-mid';
+  return 'is-opt-warn';
 }
 
 export function AppraisalHud({
@@ -46,21 +60,156 @@ export function AppraisalHud({
   onToggleExpand,
   isSaved = false,
   onSaveRetainer,
+  opticsMode = false,
+  liveOptics = null,
+  onBindData,
 }: AppraisalHudProps) {
   const overallRank = getOverallRank(profile);
   const ambLevel = getAmbitionLevel(profile.ambition.score);
   const text = UI_TEXT[locale];
   const isMini = compact && !expanded;
   const scrollBodyRef = useRef<HTMLDivElement | null>(null);
-  const rarityClass =
-    overallRank === 'S' ? 'rarity-ssr' : overallRank === 'A' ? 'rarity-sr' : '';
+  const showDemoTag = !opticsMode && (profile.source === 'preset' || profile.source === 'random');
+  const rarityClass = opticsMode
+    ? 'is-optics-mode'
+    : overallRank === 'S'
+      ? 'rarity-ssr'
+      : overallRank === 'A'
+        ? 'rarity-sr'
+        : '';
 
   // Always reset scroll position when toggling between expanded and mini modes.
   useEffect(() => {
     if (scrollBodyRef.current) {
       scrollBodyRef.current.scrollTop = 0;
     }
-  }, [expanded, scanKey]);
+  }, [expanded, scanKey, opticsMode]);
+
+  if (opticsMode) {
+    const o = liveOptics;
+    const opticsRows: Array<{ key: string; label: string; en: string; val: number }> = [
+      { key: 'gaze', label: text.opticsLabels.gaze, en: 'GAZE', val: o?.gaze ?? 0 },
+      { key: 'stability', label: text.opticsLabels.stability, en: 'STAB', val: o?.stability ?? 0 },
+      { key: 'lighting', label: text.opticsLabels.lighting, en: 'LIGHT', val: o?.lighting ?? 0 },
+      { key: 'expression', label: text.opticsLabels.expression, en: 'EXPR', val: o?.expression ?? 0 },
+    ];
+    const framingLabel = o ? text.opticsFraming[o.framing] : text.opticsWaiting;
+    const exprLabel = o ? text.opticsExprStates[o.exprState] : '--';
+    const isWarnFrame = o ? o.framing !== 'centered' : false;
+    const avgScore = o ? Math.round((o.gaze + o.stability + o.lighting) / 3) : 0;
+
+    return (
+      <div className="holo-shell is-optics-mode">
+        <section
+          className={`holo-panel ${compact ? 'holo-panel--compact' : ''} ${isMini ? 'holo-panel--mini' : ''} is-optics-mode`}
+          aria-label={text.opticsTitle}
+        >
+          <div className="holo-corner holo-corner--tl" aria-hidden="true" />
+          <div className="holo-corner holo-corner--br" aria-hidden="true" />
+
+          <header
+            className={`hud-header ${isMini ? 'hud-header--mini' : ''}`}
+            onClick={isMini && onToggleExpand ? onToggleExpand : undefined}
+          >
+            <div className="hud-identity">
+              {!isMini && (
+                <div className="hud-source-row">
+                  <span className="hud-source-chip hud-source-chip--live">
+                    <Radio size={11} />
+                    {text.opticsChip}
+                  </span>
+                </div>
+              )}
+              <h2 className="hud-name">{isMini ? text.opticsChip.replace('OPTICS · ', '') : text.opticsTitle}</h2>
+              <p className="hud-title">
+                <span>{o ? `${framingLabel} · ${exprLabel}` : text.opticsWaiting}</span>
+              </p>
+            </div>
+            <div className="hud-header-right">
+              <div className="overall-badge optics-badge" title="Live Optical Quality">
+                <span className="overall-label">LIVE</span>
+                <span className="overall-rank">{o ? avgScore : '--'}</span>
+              </div>
+              {isMini && onToggleExpand && (
+                <button
+                  type="button"
+                  className="hud-mini-toggle"
+                  aria-expanded={false}
+                  aria-label={text.hudExpand}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggleExpand();
+                  }}
+                >
+                  <ChevronUp size={15} />
+                </button>
+              )}
+            </div>
+          </header>
+
+          <div className="hud-scroll-body" ref={scrollBodyRef}>
+            <div className={`hud-stats ${isMini ? 'hud-stats--mini' : ''}`}>
+              {opticsRows.map((row) => (
+                <div className="stat-row" key={row.key}>
+                  <div className="stat-top">
+                    <div className="stat-label">
+                      <span className="stat-label-zh">{row.label}</span>
+                      {!isMini && <span className="stat-label-en">{row.en}</span>}
+                    </div>
+                    <div className="stat-numbers">
+                      <span className={`stat-cur ${o ? opticsBarColor(row.val) : ''}`}>
+                        {o ? row.val : '--'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className={`bar-track ${isMini ? 'bar-track--mini' : ''}`} aria-hidden="true">
+                    <div
+                      className={`bar-optics ${o ? opticsBarColor(row.val) : ''}`}
+                      style={{ width: `${o ? row.val : 0}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className={`ambition-box optics-strip ${isWarnFrame ? 'is-warn' : 'is-ok'} ${isMini ? 'ambition-box--mini' : ''}`}>
+              <div className="ambition-top">
+                <div className="ambition-title">
+                  <span>{o ? `${exprLabel} · ${o.blinksPerMin}/m` : 'OPTICS'}</span>
+                </div>
+                <div className="ambition-meta">
+                  {o && (
+                    <span className="optics-luma">Y{o.luma} · ~{o.pose.distanceM.toFixed(2)}m</span>
+                  )}
+                  <span className="ambition-badge">{framingLabel}</span>
+                </div>
+              </div>
+              {!isMini && <p className="ambition-quote">{text.opticsNotice}</p>}
+            </div>
+
+            {!isMini && onBindData && (
+              <button type="button" className="optics-bind-btn" onClick={onBindData}>
+                <Database size={14} />
+                <span>{text.opticsBindBtn}</span>
+              </button>
+            )}
+          </div>
+
+          {compact && expanded && onToggleExpand && (
+            <button
+              type="button"
+              className="hud-expand-btn"
+              aria-expanded={true}
+              onClick={onToggleExpand}
+            >
+              <ChevronDown size={14} />
+              <span>{text.hudCollapse}</span>
+            </button>
+          )}
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className={`holo-shell ${rarityClass}`}>
@@ -83,8 +232,9 @@ export function AppraisalHud({
             {!isMini && (
               <div className="hud-source-row">
                 <span className="hud-source-chip">{profile.sourceLabel}</span>
-                {overallRank === 'S' && <span className="rarity-tag rarity-tag--ssr">APEX</span>}
-                {overallRank === 'A' && <span className="rarity-tag rarity-tag--sr">PRIME</span>}
+                {showDemoTag && <span className="rarity-tag rarity-tag--demo">{text.opticsDemoTag}</span>}
+                {!showDemoTag && overallRank === 'S' && <span className="rarity-tag rarity-tag--ssr">APEX</span>}
+                {!showDemoTag && overallRank === 'A' && <span className="rarity-tag rarity-tag--sr">PRIME</span>}
               </div>
             )}
             <h2 className="hud-name">{profile.name}</h2>
@@ -241,6 +391,8 @@ export function AppraisalHud({
               </div>
               <p className="trait-desc">{profile.rareTrait.description}</p>
             </div>
+
+            <TrajectoryChart profile={profile} locale={locale} />
 
             {profile.actionPlan && profile.actionPlan.length > 0 && (
               <div className="action-plan-box">

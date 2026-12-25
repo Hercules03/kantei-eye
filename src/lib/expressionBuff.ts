@@ -70,6 +70,7 @@ export interface FaceLandmarkerFrame {
   matrix: Matrix | null;
   pose: HeadPoseTelemetry | null;
   buff: ExpressionBuff | null;
+  blendshapes: Map<string, number>;
 }
 
 const BUFF_TABLE: Record<ExpressionKey, ExpressionBuff> = {
@@ -194,9 +195,9 @@ export function detectFaceLandmarkerFrame(
   const pose = extractPose(matrix, landmarks, video.videoWidth, mirrored);
 
   let buff: ExpressionBuff | null = null;
+  const scores = new Map<string, number>();
   const categories = result.faceBlendshapes?.[0]?.categories;
   if (categories && categories.length) {
-    const scores = new Map<string, number>();
     for (const cat of categories) scores.set(cat.categoryName, cat.score);
     const smile = (scoreOf(scores, 'mouthSmileLeft') + scoreOf(scores, 'mouthSmileRight')) / 2;
     const jawOpen = scoreOf(scores, 'jawOpen');
@@ -212,7 +213,7 @@ export function detectFaceLandmarkerFrame(
     else buff = BUFF_TABLE.calm;
   }
 
-  return { landmarks, matrix, pose, buff };
+  return { landmarks, matrix, pose, buff, blendshapes: scores };
 }
 
 function clamp(v: number, min: number, max: number): number {

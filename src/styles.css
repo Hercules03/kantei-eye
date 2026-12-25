@@ -597,6 +597,172 @@ select {
   color: var(--text-sub);
 }
 
+/* 12 / 24 Month Trajectory Curve */
+.traj-box {
+  padding: 7px 9px 6px;
+  border-radius: 4px;
+  background: rgba(2, 9, 22, 0.78);
+  border: 1px solid rgba(92, 225, 255, 0.24);
+}
+
+.traj-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.traj-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #9be8ff;
+}
+
+.traj-deltas {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.traj-chip {
+  font-family: var(--font-num);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--holo-cyan);
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(92, 225, 255, 0.28);
+  padding: 0 5px;
+  border-radius: 3px;
+}
+
+.traj-chip--gold {
+  color: var(--holo-gold);
+  background: rgba(246, 201, 103, 0.12);
+  border-color: rgba(246, 201, 103, 0.34);
+}
+
+.traj-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.traj-val {
+  font-family: var(--font-num);
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: #eef8ff;
+}
+
+.traj-val--cyan {
+  fill: #5ce1ff;
+}
+
+.traj-val--gold {
+  fill: #f6c967;
+}
+
+.traj-axis {
+  font-family: var(--font-num);
+  font-size: 8.5px;
+  font-weight: 600;
+  fill: rgba(154, 199, 236, 0.65);
+}
+
+/* Live Optics Mode */
+.holo-shell.is-optics-mode {
+  filter: drop-shadow(0 0 14px rgba(74, 222, 128, 0.2))
+    drop-shadow(0 10px 24px rgba(2, 8, 22, 0.62));
+}
+
+.holo-panel.is-optics-mode {
+  border-color: rgba(74, 222, 128, 0.45);
+}
+
+.hud-source-chip--live {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #bbf7d0;
+  background: rgba(74, 222, 128, 0.14);
+  border-color: rgba(74, 222, 128, 0.42);
+}
+
+.rarity-tag--demo {
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(148, 163, 184, 0.36);
+}
+
+.optics-badge {
+  color: var(--holo-mint);
+  border-color: rgba(74, 222, 128, 0.65);
+}
+
+.bar-optics {
+  position: absolute;
+  inset: 0 auto 0 0;
+  transition: width 160ms var(--ease-out);
+  background: var(--holo-cyan);
+}
+
+.bar-optics.is-opt-good {
+  background: linear-gradient(90deg, #16a34a, #4ade80);
+}
+
+.bar-optics.is-opt-mid {
+  background: linear-gradient(90deg, #0ea5e9, #5ce1ff);
+}
+
+.bar-optics.is-opt-warn {
+  background: linear-gradient(90deg, #d97706, #fbbf24);
+}
+
+.stat-cur.is-opt-good {
+  color: var(--holo-mint);
+}
+
+.stat-cur.is-opt-mid {
+  color: var(--holo-cyan);
+}
+
+.stat-cur.is-opt-warn {
+  color: var(--holo-amber);
+}
+
+.optics-strip.is-ok {
+  border-color: rgba(74, 222, 128, 0.4);
+  --amb-color: var(--holo-mint);
+}
+
+.optics-strip.is-warn {
+  border-color: rgba(251, 191, 36, 0.48);
+  --amb-color: var(--holo-amber);
+}
+
+.optics-luma {
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-sub);
+}
+
+.optics-bind-btn {
+  margin-top: 8px;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 5px;
+  border: 1px solid rgba(92, 225, 255, 0.52);
+  background: rgba(14, 72, 134, 0.42);
+  color: #e6f9ff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .radar-wrap {
   display: flex;
   flex-direction: column;

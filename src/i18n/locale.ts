@@ -110,10 +110,41 @@ export interface UiStrings {
   demoTargetLabel: string;
   tapTargetHint: string;
   dockReroll: string;
+  dockOptics: string;
+  dockProfile: string;
   dockPresets: string;
   dockQuiz: string;
   dockImport: string;
   dockCapture: string;
+  trajectoryTitle: string;
+  opticsChip: string;
+  opticsTitle: string;
+  opticsSub: string;
+  opticsNotice: string;
+  opticsWaiting: string;
+  opticsBindBtn: string;
+  opticsDemoTag: string;
+  opticsLabels: {
+    gaze: string;
+    stability: string;
+    lighting: string;
+    expression: string;
+  };
+  opticsExprStates: {
+    neutral: string;
+    smile: string;
+    focused: string;
+    speaking: string;
+    animated: string;
+  };
+  opticsFraming: {
+    centered: string;
+    'shift-left': string;
+    'shift-right': string;
+    'too-close': string;
+    'too-far': string;
+    'low-light': string;
+  };
   rosterTabPresets: string;
   rosterTabSaved: string;
   rosterTabDuo: string;
@@ -327,10 +358,41 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     demoTargetLabel: 'SIM NODE LOCKED',
     tapTargetHint: 'LOCK',
     dockReroll: '重測',
+    dockOptics: '實測',
+    dockProfile: '檔案',
     dockPresets: '編隊',
     dockQuiz: '校準',
     dockImport: '匯入',
     dockCapture: '快照',
+    trajectoryTitle: '12 / 24 個月潛力軌跡',
+    opticsChip: 'OPTICS · 實時光學實測',
+    opticsTitle: 'Live Optical Telemetry',
+    opticsSub: '非隨機 · 鏡頭即時量測（不推測性格或能力）',
+    opticsNotice: '未綁定真實 CV / GitHub。以上係即時視線、穩定度、採光同表情動態實測。',
+    opticsWaiting: '對準鏡頭以啟動即時量測…',
+    opticsBindBtn: '綁定真實資料（CV / GitHub / QR）',
+    opticsDemoTag: 'DEMO DATA',
+    opticsLabels: {
+      gaze: '視線',
+      stability: '穩定',
+      lighting: '採光',
+      expression: '動態',
+    },
+    opticsExprStates: {
+      neutral: '平穩',
+      smile: '微笑',
+      focused: '聚焦',
+      speaking: '開口',
+      animated: '高動態',
+    },
+    opticsFraming: {
+      centered: '構圖置中',
+      'shift-left': '稍微向右移',
+      'shift-right': '稍微向左移',
+      'too-close': '距離過近',
+      'too-far': '距離偏遠',
+      'low-light': '面光偏暗',
+    },
     rosterTabPresets: '範本檔案',
     rosterTabSaved: 'INDEX 編隊',
     rosterTabDuo: '雙核相性',
@@ -558,10 +620,41 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     demoTargetLabel: 'SIM NODE LOCKED',
     tapTargetHint: 'LOCK',
     dockReroll: '再計測',
+    dockOptics: '実測',
+    dockProfile: 'プロフ',
     dockPresets: 'INDEX',
     dockQuiz: '校正',
     dockImport: '取込',
     dockCapture: '出力',
+    trajectoryTitle: '12 / 24ヶ月 潜在軌道',
+    opticsChip: 'OPTICS · 実時間計測',
+    opticsTitle: 'Live Optical Telemetry',
+    opticsSub: '非ランダム · 実カメラ計測（性格・能力推定なし）',
+    opticsNotice: 'CV / GitHub 未連携。視線・安定性・照明・表情動作の実測値のみ表示。',
+    opticsWaiting: 'カメラに顔を向けると計測開始…',
+    opticsBindBtn: '実データ連携（CV / GitHub / QR）',
+    opticsDemoTag: 'DEMO DATA',
+    opticsLabels: {
+      gaze: '視線',
+      stability: '安定',
+      lighting: '照明',
+      expression: '動態',
+    },
+    opticsExprStates: {
+      neutral: '安定',
+      smile: '笑顔',
+      focused: '集中',
+      speaking: '発話',
+      animated: '高動態',
+    },
+    opticsFraming: {
+      centered: '中央良好',
+      'shift-left': '少し右へ',
+      'shift-right': '少し左へ',
+      'too-close': '近すぎます',
+      'too-far': '遠すぎます',
+      'low-light': '光量不足',
+    },
     rosterTabPresets: '範本',
     rosterTabSaved: 'INDEX',
     rosterTabDuo: '相性',
