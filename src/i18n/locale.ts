@@ -45,6 +45,8 @@ export interface UiStrings {
   dockImport: string;
   dockCapture: string;
   hudAriaPrefix: string;
+  hudExpand: string;
+  hudCollapse: string;
   overallLabel: string;
   overallTitle: string;
   legendCurrent: string;
@@ -156,6 +158,8 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     dockImport: '匯入',
     dockCapture: '影相',
     hudAriaPrefix: '鑑定結果',
+    hudExpand: '詳情',
+    hudCollapse: '收合',
     overallLabel: '潛力',
     overallTitle: '綜合上限潛力',
     legendCurrent: '現時 Current',
@@ -284,6 +288,8 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     dockImport: '取込',
     dockCapture: '撮影',
     hudAriaPrefix: '鑑定結果',
+    hudExpand: '詳細',
+    hudCollapse: '閉じる',
     overallLabel: '潜在',
     overallTitle: '総合潜在能力',
     legendCurrent: '現在能力 Current',

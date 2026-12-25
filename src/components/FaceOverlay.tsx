@@ -31,7 +31,13 @@ export function FaceOverlay({
   const text = UI_TEXT[locale];
   const isWide = viewport.width >= 740 && viewport.width > viewport.height * 0.9;
   const hudAnchorRef = useRef<HTMLDivElement | null>(null);
-  const [measuredHeight, setMeasuredHeight] = useState<number>(isWide ? 470 : 370);
+  const [measuredHeight, setMeasuredHeight] = useState<number>(isWide ? 470 : 210);
+  const [mobileExpanded, setMobileExpanded] = useState(false);
+
+  // Collapse back to slim view when rotating into portrait phone layout.
+  useEffect(() => {
+    if (isWide) setMobileExpanded(false);
+  }, [isWide]);
 
   useEffect(() => {
     const el = hudAnchorRef.current;
@@ -94,9 +100,9 @@ export function FaceOverlay({
       reticleAnchorY = clamp(faceBox.y + faceBox.height * 0.32, 80, viewport.height - 120);
       panelAnchorY = clamp(panelTop + 88, 90, viewport.height - 140);
     } else {
-      // Portrait phone: keep reticle glued to face while panel docks cleanly above the bottom dock
+      // Portrait phone: keep reticle glued to face while slim panel docks cleanly above bottom dock
       panelLeft = Math.round((viewport.width - panelWidth) / 2);
-      panelTop = Math.round(viewport.height - 84 - estimatedPanelHeight);
+      panelTop = Math.round(viewport.height - 80 - estimatedPanelHeight);
       reticleAnchorX = faceCenterX;
       reticleAnchorY = faceBox.y + faceBox.height;
       panelAnchorX = clamp(faceCenterX, panelLeft + 36, panelLeft + panelWidth - 36);
@@ -124,7 +130,7 @@ export function FaceOverlay({
     : {
         position: 'fixed',
         left: '50%',
-        bottom: 'calc(84px + env(safe-area-inset-bottom, 0px))',
+        bottom: 'calc(78px + env(safe-area-inset-bottom, 0px))',
         transform: 'translateX(-50%)',
         width: `${panelWidth}px`,
       };
@@ -192,7 +198,14 @@ export function FaceOverlay({
 
       {/* Floating holographic HUD panel */}
       <div className="hud-anchor" ref={hudAnchorRef} style={panelStyle}>
-        <AppraisalHud profile={profile} locale={locale} scanKey={scanKey} compact={!isWide} />
+        <AppraisalHud
+          profile={profile}
+          locale={locale}
+          scanKey={scanKey}
+          compact={!isWide}
+          expanded={mobileExpanded}
+          onToggleExpand={() => setMobileExpanded((prev) => !prev)}
+        />
       </div>
     </div>
   );

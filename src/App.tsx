@@ -243,13 +243,13 @@ export function App() {
       const isWide = w >= 740 && w > h * 0.9;
       const boxSize = isWide
         ? Math.min(260, Math.round(h * 0.34), Math.round(w * 0.25))
-        : Math.min(180, Math.round(w * 0.44), Math.max(120, Math.round(h * 0.21)));
+        : Math.min(196, Math.round(w * 0.48), Math.max(132, Math.round(h * 0.26)));
       const swayX = reducedMotion ? 0 : Math.sin(t * 0.72) * (isWide ? 24 : 14);
-      const swayY = reducedMotion ? 0 : Math.cos(t * 0.54) * (isWide ? 14 : 6);
+      const swayY = reducedMotion ? 0 : Math.cos(t * 0.54) * (isWide ? 14 : 7);
       const baseX = isWide ? w * 0.29 - boxSize / 2 : w * 0.5 - boxSize / 2;
       const baseY = isWide
         ? h * 0.46 - boxSize / 2
-        : Math.max(76, Math.min(h * 0.2 - boxSize / 2, h - 560 - boxSize * 1.12));
+        : Math.max(82, Math.round((h - 300 - boxSize * 1.12) * 0.52));
 
       setFaceBox({
         x: baseX + swayX,
@@ -352,7 +352,7 @@ export function App() {
       <div className="stage-vignette" aria-hidden="true" />
 
       {/* Slim Top Bar */}
-      <header className="top-bar">
+      <header className={`top-bar ${stageMode === 'camera' ? 'top-bar--camera' : ''}`}>
         <div className="brand-mark">
           <Eye size={18} strokeWidth={2.2} className="brand-icon" />
           <span className="brand-zh">{text.brandTitle}</span>
@@ -378,11 +378,13 @@ export function App() {
                 }`}
               >
                 <i className="status-dot" aria-hidden="true" />
-                {trackerStatus === 'loading'
-                  ? text.statusLoading
-                  : trackerStatus === 'error'
-                    ? text.statusError
-                    : text.statusLive}
+                <span className="status-text">
+                  {trackerStatus === 'loading'
+                    ? text.statusLoading
+                    : trackerStatus === 'error'
+                      ? text.statusError
+                      : text.statusLive}
+                </span>
               </span>
               <button
                 type="button"

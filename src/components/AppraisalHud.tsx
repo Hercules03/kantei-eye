@@ -1,4 +1,4 @@
-import { AlertTriangle, Sparkles, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, ShieldCheck, Sparkles } from 'lucide-react';
 import {
   getAmbitionLevel,
   getOverallRank,
@@ -13,6 +13,9 @@ interface AppraisalHudProps {
   /** Changing this key restarts the crisp lock-on bar sweep animation. */
   scanKey: string;
   compact?: boolean;
+  /** Mobile portrait expandable state; ignored when compact is false. */
+  expanded?: boolean;
+  onToggleExpand?: () => void;
 }
 
 function rankClass(rank: Rank): string {
@@ -23,16 +26,24 @@ function rankClass(rank: Rank): string {
   return 'rank-de';
 }
 
-export function AppraisalHud({ profile, locale, scanKey, compact = false }: AppraisalHudProps) {
+export function AppraisalHud({
+  profile,
+  locale,
+  scanKey,
+  compact = false,
+  expanded = false,
+  onToggleExpand,
+}: AppraisalHudProps) {
   const overallRank = getOverallRank(profile);
   const ambLevel = getAmbitionLevel(profile.ambition.score);
   const text = UI_TEXT[locale];
+  const isMini = compact && !expanded;
 
   return (
     <div className="holo-shell">
       <section
         key={scanKey}
-        className={`holo-panel ${compact ? 'holo-panel--compact' : ''} scan-enter`}
+        className={`holo-panel ${compact ? 'holo-panel--compact' : ''} ${isMini ? 'holo-panel--mini' : ''} scan-enter`}
         aria-label={`${text.hudAriaPrefix} ${profile.name}`}
       >
         <div className="holo-scanline" aria-hidden="true" />
@@ -40,17 +51,19 @@ export function AppraisalHud({ profile, locale, scanKey, compact = false }: Appr
         <div className="holo-corner holo-corner--br" aria-hidden="true" />
 
         {/* Header */}
-        <header className="hud-header">
+        <header className={`hud-header ${isMini ? 'hud-header--mini' : ''}`}>
           <div className="hud-identity">
-            <div className="hud-source-row">
-              <span className="hud-source-chip">{profile.sourceLabel}</span>
-            </div>
+            {!isMini && (
+              <div className="hud-source-row">
+                <span className="hud-source-chip">{profile.sourceLabel}</span>
+              </div>
+            )}
             <h2 className="hud-name">{profile.name}</h2>
             <p className="hud-title">
               <span>{profile.titleZh}</span>
-              <span className="hud-title-en">{profile.titleEn}</span>
+              {!isMini && <span className="hud-title-en">{profile.titleEn}</span>}
             </p>
-            {profile.signals && profile.signals.length > 0 && !compact && (
+            {profile.signals && profile.signals.length > 0 && !isMini && (
               <div className="signal-row" aria-label="Detected signals">
                 {profile.signals.slice(0, 5).map((sig) => (
                   <span className="signal-chip" key={sig}>
@@ -66,8 +79,8 @@ export function AppraisalHud({ profile, locale, scanKey, compact = false }: Appr
           </div>
         </header>
 
-        {/* Core 4 stats with dual-layer Current vs Max Potential bars */}
-        <div className="hud-stats">
+        {/* Core 4 stats: 2x2 slim grid in mobile mini mode, full stacked rows otherwise */}
+        <div className={`hud-stats ${isMini ? 'hud-stats--mini' : ''}`}>
           {STAT_META.map(({ key }, idx) => {
             const { current, max } = profile.stats[key];
             const maxRank = getRank(max);
@@ -78,17 +91,17 @@ export function AppraisalHud({ profile, locale, scanKey, compact = false }: Appr
                 <div className="stat-top">
                   <div className="stat-label">
                     <span className="stat-label-zh">{statLabel.main}</span>
-                    <span className="stat-label-en">{statLabel.en}</span>
+                    {!isMini && <span className="stat-label-en">{statLabel.en}</span>}
                   </div>
                   <div className="stat-numbers">
                     <span className="stat-cur">{current}</span>
                     <span className="stat-slash">/</span>
                     <span className="stat-max">{max}</span>
-                    {gap >= 20 && <span className="stat-gap">+{gap}</span>}
+                    {!isMini && gap >= 20 && <span className="stat-gap">+{gap}</span>}
                     <span className={`stat-rank ${rankClass(maxRank)}`}>{maxRank}</span>
                   </div>
                 </div>
-                <div className="bar-track" aria-hidden="true">
+                <div className={`bar-track ${isMini ? 'bar-track--mini' : ''}`} aria-hidden="true">
                   <div
                     className="bar-potential"
                     style={{
@@ -109,71 +122,92 @@ export function AppraisalHud({ profile, locale, scanKey, compact = false }: Appr
           })}
         </div>
 
-        {/* Legend hint so first-time viewers immediately get the dual bar */}
-        <div className="bar-legend" aria-hidden="true">
-          <span className="legend-item">
-            <i className="legend-swatch legend-swatch--cur" />
-            {text.legendCurrent}
-          </span>
-          <span className="legend-item">
-            <i className="legend-swatch legend-swatch--max" />
-            {text.legendPotential}
-          </span>
-        </div>
+        {/* Legend hint in full view */}
+        {!isMini && (
+          <div className="bar-legend" aria-hidden="true">
+            <span className="legend-item">
+              <i className="legend-swatch legend-swatch--cur" />
+              {text.legendCurrent}
+            </span>
+            <span className="legend-item">
+              <i className="legend-swatch legend-swatch--max" />
+              {text.legendPotential}
+            </span>
+          </div>
+        )}
 
-        {/* Humorous Ambition / Risk Block */}
-        <div className={`ambition-box ambition--${ambLevel}`}>
+        {/* Humorous Ambition / Risk Block (slim 1-line summary in mini mode) */}
+        <div className={`ambition-box ambition--${ambLevel} ${isMini ? 'ambition-box--mini' : ''}`}>
           <div className="ambition-top">
             <div className="ambition-title">
               {ambLevel === 'low' ? (
-                <ShieldCheck size={14} strokeWidth={2.2} />
+                <ShieldCheck size={13} strokeWidth={2.2} />
               ) : (
-                <AlertTriangle size={14} strokeWidth={2.2} />
+                <AlertTriangle size={13} strokeWidth={2.2} />
               )}
-              <span>{text.ambitionLabel}</span>
+              <span>{isMini ? text.presetAmbPrefix : text.ambitionLabel}</span>
             </div>
             <div className="ambition-meta">
               <span className="ambition-score">{profile.ambition.score}%</span>
               <span className="ambition-badge">{profile.ambition.badgeLabelZh}</span>
             </div>
           </div>
-          <div className="ambition-bar-track" aria-hidden="true">
-            <div
-              className="ambition-bar-fill"
-              style={{ width: `${profile.ambition.score}%` }}
-            />
-          </div>
-          <p className="ambition-quote">{profile.ambition.tagline}</p>
-        </div>
-
-        {/* Aptitudes + Rare Trait */}
-        <div className="hud-footer">
-          <div className="aptitude-grid" aria-label={text.aptitudeAria}>
-            {profile.aptitudes.map((apt) => (
-              <div className="apt-cell" key={apt.key}>
-                <span className="apt-label">
-                  {apt.labelZh}
-                  <small>{apt.labelEn}</small>
-                </span>
-                <span className={`apt-rank ${rankClass(apt.rank)}`}>{apt.rank}</span>
+          {!isMini && (
+            <>
+              <div className="ambition-bar-track" aria-hidden="true">
+                <div
+                  className="ambition-bar-fill"
+                  style={{ width: `${profile.ambition.score}%` }}
+                />
               </div>
-            ))}
-          </div>
-
-          <div className="trait-strip">
-            <div className="trait-head">
-              <Sparkles size={13} strokeWidth={2.2} className="trait-icon" />
-              <span className="trait-name">
-                {profile.rareTrait.nameZh}
-                <small>{profile.rareTrait.nameEn}</small>
-              </span>
-              <span className={`trait-tier ${rankClass(profile.rareTrait.tier)}`}>
-                {profile.rareTrait.tier}
-              </span>
-            </div>
-            {!compact && <p className="trait-desc">{profile.rareTrait.description}</p>}
-          </div>
+              <p className="ambition-quote">{profile.ambition.tagline}</p>
+            </>
+          )}
         </div>
+
+        {/* Full Aptitudes + Rare Trait (shown on desktop or expanded mobile) */}
+        {!isMini && (
+          <div className="hud-footer">
+            <div className="aptitude-grid" aria-label={text.aptitudeAria}>
+              {profile.aptitudes.map((apt) => (
+                <div className="apt-cell" key={apt.key}>
+                  <span className="apt-label">
+                    {apt.labelZh}
+                    <small>{apt.labelEn}</small>
+                  </span>
+                  <span className={`apt-rank ${rankClass(apt.rank)}`}>{apt.rank}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="trait-strip">
+              <div className="trait-head">
+                <Sparkles size={13} strokeWidth={2.2} className="trait-icon" />
+                <span className="trait-name">
+                  {profile.rareTrait.nameZh}
+                  <small>{profile.rareTrait.nameEn}</small>
+                </span>
+                <span className={`trait-tier ${rankClass(profile.rareTrait.tier)}`}>
+                  {profile.rareTrait.tier}
+                </span>
+              </div>
+              <p className="trait-desc">{profile.rareTrait.description}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Mobile Portrait Expand / Collapse toggle */}
+        {compact && onToggleExpand && (
+          <button
+            type="button"
+            className="hud-expand-btn"
+            aria-expanded={expanded}
+            onClick={onToggleExpand}
+          >
+            {expanded ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+            <span>{expanded ? text.hudCollapse : text.hudExpand}</span>
+          </button>
+        )}
       </section>
     </div>
   );
