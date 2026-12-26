@@ -18,22 +18,26 @@
   --font-num: "Rajdhani", "Barlow Condensed", "Noto Sans TC", ui-sans-serif, sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --chamfer: 14px;
-  --glass-sheen: linear-gradient(
-    142deg,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(176, 232, 255, 0.06) 38%,
-    rgba(6, 18, 38, 0.18) 100%
-  );
-  --glass-surface: rgba(8, 22, 46, 0.44);
-  --glass-surface-strong: rgba(8, 20, 42, 0.68);
-  --glass-blur: blur(12px) saturate(135%);
-  --glass-blur-light: blur(10px) saturate(125%);
-  --glass-border: rgba(214, 242, 255, 0.28);
+  --glass-sheen:
+    radial-gradient(120% 80% at 14% 0%, rgba(255, 255, 255, 0.22) 0%, rgba(160, 234, 255, 0.08) 32%, transparent 62%),
+    radial-gradient(90% 70% at 88% 100%, rgba(92, 225, 255, 0.14) 0%, rgba(168, 132, 255, 0.06) 40%, transparent 72%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  --glass-surface: rgba(8, 22, 44, 0.28);
+  --glass-surface-strong: rgba(8, 20, 42, 0.62);
+  --glass-blur: blur(11px) saturate(155%);
+  --glass-blur-light: blur(8px) saturate(145%);
+  --glass-border: rgba(205, 240, 255, 0.24);
   --glass-rim:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 1px 0 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 rgba(92, 225, 255, 0.16);
-  --glass-shadow: 0 14px 38px rgba(0, 6, 20, 0.44);
+    inset 0 1px 0 rgba(255, 255, 255, 0.44),
+    inset 0 -1px 0 rgba(92, 225, 255, 0.18),
+    inset 0 0 22px rgba(92, 225, 255, 0.06);
+  --glass-shadow: 0 14px 34px rgba(0, 6, 22, 0.38);
 }
 
 html[lang="ja"] {
@@ -523,16 +527,40 @@ select {
 }
 
 .entry-panel {
+  position: relative;
   width: 100%;
   max-width: 440px;
   padding: 30px 26px 26px;
   text-align: center;
   background: var(--glass-sheen), var(--glass-surface-strong);
-  border: 1px solid var(--glass-border);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 26px;
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--glass-rim), 0 24px 64px rgba(0, 8, 24, 0.62);
+  overflow: hidden;
+}
+
+.entry-panel::before,
+.modal-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.2px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(130, 232, 255, 0.36) 28%,
+    rgba(255, 255, 255, 0.06) 56%,
+    rgba(168, 132, 255, 0.22) 82%,
+    rgba(92, 225, 255, 0.48) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
 }
 
 .entry-eye-ring {
@@ -1027,8 +1055,43 @@ select {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+.holo-panel.rarity-ssr::before {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 248, 220, 0.85) 0%,
+    rgba(246, 201, 103, 0.58) 32%,
+    rgba(255, 255, 255, 0.08) 58%,
+    rgba(246, 201, 103, 0.6) 100%
+  );
+}
+
+.holo-panel.rarity-sr::before {
+  background: linear-gradient(
+    145deg,
+    rgba(232, 252, 255, 0.85) 0%,
+    rgba(92, 225, 255, 0.6) 32%,
+    rgba(255, 255, 255, 0.08) 58%,
+    rgba(168, 132, 255, 0.42) 100%
+  );
+}
+
+.holo-panel.is-optics-mode::before {
+  background: linear-gradient(
+    145deg,
+    rgba(232, 255, 242, 0.82) 0%,
+    rgba(74, 222, 128, 0.52) 30%,
+    rgba(255, 255, 255, 0.08) 58%,
+    rgba(92, 225, 255, 0.46) 100%
+  );
+}
+
 .app-shell.is-glass-mode .holo-corner {
   display: block;
+}
+
+.app-shell.is-glass-mode .holo-panel::before,
+.app-shell.is-glass-mode .holo-panel::after {
+  display: none;
 }
 
 .app-shell.is-glass-mode .holo-scanline,
@@ -1320,14 +1383,55 @@ select {
   position: relative;
   padding: 16px 16px 14px;
   background: var(--glass-sheen), var(--glass-surface);
-  border: 1px solid var(--glass-border);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 20px;
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--glass-rim), var(--glass-shadow);
-  text-shadow: 0 1px 3px rgba(0, 6, 18, 0.56);
+  text-shadow: 0 1px 3px rgba(0, 6, 20, 0.85), 0 0 10px rgba(92, 225, 255, 0.18);
   transform: translateZ(0);
   overflow: hidden;
+}
+
+/* Masked optical specular rim (Psycho-Pass / Apple Liquid Glass directional edge light) */
+.holo-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.2px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(130, 232, 255, 0.42) 26%,
+    rgba(255, 255, 255, 0.08) 54%,
+    rgba(182, 148, 255, 0.24) 78%,
+    rgba(92, 225, 255, 0.54) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Crisp top lens highlight streak */
+.holo-panel::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.92) 48%,
+    rgba(165, 243, 252, 0.75) 62%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 4;
 }
 
 .holo-scanline {
@@ -1867,7 +1971,7 @@ select {
 .holo-panel.holo-panel--mini {
   padding: 7px 11px 6px;
   border-radius: 18px;
-  background: var(--glass-sheen), rgba(8, 22, 46, 0.5);
+  background: var(--glass-sheen), rgba(6, 18, 38, 0.3);
   overflow: hidden;
 }
 
@@ -2013,11 +2117,22 @@ select {
   padding: 6px;
   border-radius: 22px;
   background: var(--glass-sheen), var(--glass-surface);
-  border: 1px solid var(--glass-border);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: var(--glass-blur-light);
   -webkit-backdrop-filter: var(--glass-blur-light);
-  box-shadow: var(--glass-rim), 0 12px 32px rgba(0, 6, 20, 0.45);
+  box-shadow: var(--glass-rim), 0 12px 32px rgba(0, 6, 20, 0.42);
   max-width: calc(100vw - 20px);
+}
+
+.bottom-dock::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  pointer-events: none;
 }
 
 .dock-btn {
@@ -2545,13 +2660,14 @@ select {
 }
 
 .modal-card {
+  position: relative;
   width: 100%;
   max-width: 460px;
   max-height: calc(100dvh - 48px);
   display: flex;
   flex-direction: column;
   background: var(--glass-sheen), var(--glass-surface-strong);
-  border: 1px solid var(--glass-border);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 24px;
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -2871,9 +2987,9 @@ select {
     gap: 3px;
     padding: 4px;
     border-radius: 20px;
-    background: var(--glass-sheen), rgba(8, 22, 46, 0.52);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--glass-rim), 0 10px 30px rgba(0, 6, 20, 0.42);
+    background: var(--glass-sheen), rgba(6, 18, 38, 0.34);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: var(--glass-rim), 0 10px 28px rgba(0, 6, 20, 0.38);
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   }
   .dock-btn {
