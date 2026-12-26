@@ -147,8 +147,9 @@ export function AppraisalHud({
   const showDemoTag = !opticsMode && (profile.source === 'preset' || profile.source === 'random');
   const revealKey = `${scanKey}-${opticsMode ? 'opt' : 'prof'}`;
   const isManualExpand = compact && expanded && fastExpandKey === revealKey;
-  const statDelays = isMini ? [200, 255, 375, 425] : [200, 315, 415, 505];
-  const tailBase = isManualExpand ? 25 : 685;
+  const statDelays = isMini ? [480, 620, 850, 985] : [480, 700, 905, 1095];
+  const tailBase = isManualExpand ? 45 : 1470;
+  const tailStep = isManualExpand ? 145 : 170;
 
   const handleToggleExpand = () => {
     if (!expanded) setFastExpandKey(revealKey);
@@ -191,13 +192,18 @@ export function AppraisalHud({
           className={`holo-panel ${compact ? 'holo-panel--compact' : ''} ${isMini ? 'holo-panel--mini' : ''} is-optics-mode scan-enter`}
           aria-label={text.opticsTitle}
         >
+          <div className="hud-decode-tag" aria-hidden="true">
+            <span className="hud-decode-prefix">▸</span>
+            <span>OPTICS SYNC // STREAMING</span>
+            <span className="hud-decode-cursor" />
+          </div>
           <div className="hud-scan-beam-track" aria-hidden="true">
             <div className="hud-scan-beam" />
           </div>
 
           <header
             className={`hud-header hud-band ${isMini ? 'hud-header--mini' : ''}`}
-            style={bandStyle(40, 250)}
+            style={bandStyle(110, 380)}
             onClick={isMini && onToggleExpand ? handleToggleExpand : undefined}
           >
             <div className="hud-identity-row">
@@ -243,7 +249,7 @@ export function AppraisalHud({
           <div className="hud-scroll-body" ref={scrollBodyRef}>
             <div className={`hud-stats ${isMini ? 'hud-stats--mini' : ''}`}>
               {opticsRows.map((row, idx) => (
-                <div className="stat-row hud-band" key={row.key} style={bandStyle(statDelays[idx], 235)}>
+                <div className="stat-row hud-band" key={row.key} style={bandStyle(statDelays[idx], 340)}>
                   <div className="stat-top">
                     <div className="stat-label">
                       <span className="stat-label-zh">{row.label}</span>
@@ -260,7 +266,7 @@ export function AppraisalHud({
                       className={`bar-optics ${o ? opticsBarColor(row.val) : ''}`}
                       style={{
                         width: `${o ? row.val : 0}%`,
-                        animationDelay: `${statDelays[idx] + 65}ms`,
+                        animationDelay: `${statDelays[idx] + 115}ms`,
                       }}
                     />
                   </div>
@@ -270,7 +276,7 @@ export function AppraisalHud({
 
             <div
               className={`ambition-box optics-strip hud-band ${isWarnFrame ? 'is-warn' : 'is-ok'} ${isMini ? 'ambition-box--mini' : ''}`}
-              style={bandStyle(isMini ? 520 : 595, 240)}
+              style={bandStyle(isMini ? 1190 : 1280, 340)}
             >
               <div className="ambition-top">
                 <div className="ambition-title">
@@ -287,7 +293,7 @@ export function AppraisalHud({
             </div>
 
             {!isMini && onToggleVoiceCoach && (
-              <div className="coach-box hud-band" style={bandStyle(tailBase, 240)}>
+              <div className="coach-box hud-band" style={bandStyle(tailBase, 320)}>
                 <div className="coach-head">
                   <span className="coach-title">{text.coachTitle}</span>
                   <button
@@ -324,7 +330,7 @@ export function AppraisalHud({
             )}
 
             {!isMini && opticsHistory.length > 0 && (
-              <div className="history-box hud-band" style={bandStyle(tailBase + 90, 240)}>
+              <div className="history-box hud-band" style={bandStyle(tailBase + tailStep, 320)}>
                 <div className="coach-head">
                   <span className="coach-title">{text.historyTitle}</span>
                   <span className="optics-luma">
@@ -344,7 +350,7 @@ export function AppraisalHud({
               <button
                 type="button"
                 className="optics-bind-btn hud-band"
-                style={bandStyle(tailBase + 170, 220)}
+                style={bandStyle(tailBase + tailStep * 2, 290)}
                 onClick={onBindData}
               >
                 <Database size={14} />
@@ -379,6 +385,11 @@ export function AppraisalHud({
         className={`holo-panel ${compact ? 'holo-panel--compact' : ''} ${isMini ? 'holo-panel--mini' : ''} ${rarityClass} ${ambLevel === 'critical' ? 'is-deviant' : ''} scan-enter`}
         aria-label={`${text.hudAriaPrefix} ${profile.name}`}
       >
+        <div className="hud-decode-tag" aria-hidden="true">
+          <span className="hud-decode-prefix">▸</span>
+          <span>DECRYPTING DOSSIER // STREAM</span>
+          <span className="hud-decode-cursor" />
+        </div>
         <div className="hud-scan-beam-track" aria-hidden="true">
           <div className="hud-scan-beam" />
         </div>
@@ -386,7 +397,7 @@ export function AppraisalHud({
         {/* Pinned Header (tappable toggle in mobile mini mode to eliminate tall bottom button bar) */}
         <header
           className={`hud-header hud-band ${isMini ? 'hud-header--mini' : ''}`}
-          style={bandStyle(40, 250)}
+          style={bandStyle(110, 380)}
           onClick={isMini && onToggleExpand ? handleToggleExpand : undefined}
         >
           <div className="hud-identity-row">
@@ -451,7 +462,7 @@ export function AppraisalHud({
             const statLabel = text.statLabels[key];
             const delay = statDelays[idx];
             return (
-              <div className="stat-row hud-band" key={key} style={bandStyle(delay, 235)}>
+              <div className="stat-row hud-band" key={key} style={bandStyle(delay, 340)}>
                 <div className="stat-top">
                   <div className="stat-label">
                     <span className="stat-label-zh">{statLabel.main}</span>
@@ -470,14 +481,14 @@ export function AppraisalHud({
                     className="bar-potential"
                     style={{
                       width: `${max}%`,
-                      animationDelay: `${delay + 55}ms`,
+                      animationDelay: `${delay + 100}ms`,
                     }}
                   />
                   <div
                     className="bar-current"
                     style={{
                       width: `${current}%`,
-                      animationDelay: `${delay + 115}ms`,
+                      animationDelay: `${delay + 190}ms`,
                     }}
                   />
                 </div>
@@ -488,7 +499,7 @@ export function AppraisalHud({
 
         {/* Legend hint in full view */}
         {!isMini && (
-          <div className="bar-legend hud-band" style={bandStyle(isManualExpand ? 15 : 565, 200)} aria-hidden="true">
+          <div className="bar-legend hud-band" style={bandStyle(isManualExpand ? 25 : 1210, 260)} aria-hidden="true">
             <span className="legend-item">
               <i className="legend-swatch legend-swatch--cur" />
               {text.legendCurrent}
@@ -503,7 +514,7 @@ export function AppraisalHud({
         {/* Humorous Ambition / Risk Block (slim 1-line summary in mini mode) */}
         <div
           className={`ambition-box hud-band ambition--${ambLevel} ${isMini ? 'ambition-box--mini' : ''}`}
-          style={bandStyle(isMini ? 520 : 595, 240)}
+          style={bandStyle(isMini ? 1190 : 1280, 340)}
         >
           <div className="ambition-top">
             <div className="ambition-title">
@@ -526,7 +537,7 @@ export function AppraisalHud({
                   className="ambition-bar-fill"
                   style={{
                     width: `${profile.ambition.score}%`,
-                    animationDelay: `${isManualExpand ? 60 : 660}ms`,
+                    animationDelay: `${isManualExpand ? 80 : 1380}ms`,
                   }}
                 />
               </div>
@@ -538,7 +549,7 @@ export function AppraisalHud({
         {/* Full Aptitudes + Rare Trait (shown on desktop or expanded mobile) */}
         {!isMini && (
           <div className="hud-footer">
-            <div className="aptitude-grid hud-band" style={bandStyle(tailBase, 235)} aria-label={text.aptitudeAria}>
+            <div className="aptitude-grid hud-band" style={bandStyle(tailBase, 320)} aria-label={text.aptitudeAria}>
               {profile.aptitudes.map((apt) => (
                 <div className="apt-cell" key={apt.key}>
                   <span className="apt-label">
@@ -550,7 +561,7 @@ export function AppraisalHud({
               ))}
             </div>
 
-            <div className="trait-strip hud-band" style={bandStyle(tailBase + 85, 235)}>
+            <div className="trait-strip hud-band" style={bandStyle(tailBase + tailStep, 320)}>
               <div className="trait-head">
                 <Sparkles size={13} strokeWidth={2.2} className="trait-icon" />
                 <span className="trait-name">
@@ -564,12 +575,12 @@ export function AppraisalHud({
               <p className="trait-desc">{profile.rareTrait.description}</p>
             </div>
 
-            <div className="hud-band" style={bandStyle(tailBase + 165, 240)}>
+            <div className="hud-band" style={bandStyle(tailBase + tailStep * 2 - 15, 320)}>
               <TrajectoryChart profile={profile} locale={locale} />
             </div>
 
             {profile.actionPlan && profile.actionPlan.length > 0 && (
-              <div className="action-plan-box hud-band" style={bandStyle(tailBase + 235, 230)}>
+              <div className="action-plan-box hud-band" style={bandStyle(tailBase + tailStep * 3 - 40, 300)}>
                 <div className="action-plan-title">{text.actionPlanTitle}</div>
                 <ul className="action-plan-list">
                   {profile.actionPlan.slice(0, 3).map((item, idx) => (
@@ -583,7 +594,7 @@ export function AppraisalHud({
               <button
                 type="button"
                 className={`hud-save-btn hud-band ${isSaved ? 'is-saved' : ''}`}
-                style={bandStyle(tailBase + 295, 220)}
+                style={bandStyle(tailBase + tailStep * 4 - 85, 280)}
                 onClick={onSaveRetainer}
               >
                 {isSaved ? <BookmarkCheck size={14} /> : <BookmarkPlus size={14} />}

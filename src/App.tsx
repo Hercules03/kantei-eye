@@ -1180,8 +1180,14 @@ export function App() {
       <header className={`top-bar ${stageMode === 'camera' ? 'top-bar--camera' : ''}`}>
         <div className="brand-mark">
           <Eye size={15} strokeWidth={2} className="brand-icon" />
-          <span className="brand-zh">{text.brandTitle}</span>
-          <span className="brand-en">{text.brandSub}</span>
+          {stageMode === 'idle' ? (
+            <span className="brand-standby">OPTICS // STANDBY</span>
+          ) : (
+            <>
+              <span className="brand-zh">{text.brandTitle}</span>
+              <span className="brand-en">{text.brandSub}</span>
+            </>
+          )}
           {stageMode === 'camera' && (
             <span
               className={`live-dot-inline ${
@@ -1311,39 +1317,130 @@ export function App() {
         </div>
       )}
 
-      {/* Idle Entry Stage */}
+      {/* Frameless RK800 Optical Standby Entry Stage */}
       {stageMode === 'idle' && (
-        <section className="entry-stage">
-          <div className="entry-panel">
-            <div className="entry-eye-ring" aria-hidden="true">
-              <Eye size={34} strokeWidth={1.6} />
+        <section className="entry-stage" aria-label={text.entryTitle}>
+          {/* Subtle matching optical corner registration marks */}
+          <svg
+            className="viewfinder-frame-svg"
+            width={viewport.width}
+            height={viewport.height}
+            viewBox={`0 0 ${viewport.width} ${viewport.height}`}
+            aria-hidden="true"
+          >
+            <g
+              stroke={glassMode ? 'rgba(92, 255, 157, 0.24)' : 'rgba(186, 240, 255, 0.16)'}
+              strokeWidth="1"
+              fill="none"
+            >
+              <path d="M 14 70 L 14 54 L 30 54" />
+              <path d={`M ${viewport.width - 30} 54 L ${viewport.width - 14} 54 L ${viewport.width - 14} 70`} />
+              <path d={`M 14 ${viewport.height - 30} L 14 ${viewport.height - 14} L 30 ${viewport.height - 14}`} />
+              <path d={`M ${viewport.width - 30} ${viewport.height - 14} L ${viewport.width - 14} ${viewport.height - 14} L ${viewport.width - 14} ${viewport.height - 30}`} />
+            </g>
+          </svg>
+
+          <div className="entry-layout">
+            {/* Upper Focal Optical Aperture (matching live RK800 face reticle) */}
+            <div className="entry-aperture-wrap" aria-hidden="true">
+              <svg className="entry-aperture" viewBox="0 0 240 240" width="212" height="212">
+                <circle
+                  cx="120"
+                  cy="120"
+                  r="96"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeOpacity="0.16"
+                  strokeWidth="1"
+                  strokeDasharray="3 9"
+                />
+                <circle
+                  className="entry-aperture-outer"
+                  cx="120"
+                  cy="120"
+                  r="78"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeOpacity="0.72"
+                  strokeWidth="1.25"
+                  strokeDasharray="62 28 36 28"
+                  strokeLinecap="butt"
+                />
+                <circle
+                  className="entry-aperture-inner"
+                  cx="120"
+                  cy="120"
+                  r="52"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeOpacity="0.44"
+                  strokeWidth="1"
+                  strokeDasharray="18 14"
+                />
+                <circle cx="120" cy="120" r="18" fill="none" stroke="currentColor" strokeOpacity="0.32" strokeWidth="1" />
+                <circle cx="120" cy="120" r="2.6" fill="currentColor" />
+                <line x1="120" y1="8" x2="120" y2="26" stroke="currentColor" strokeOpacity="0.52" strokeWidth="1" />
+                <line x1="120" y1="214" x2="120" y2="232" stroke="currentColor" strokeOpacity="0.52" strokeWidth="1" />
+                <line x1="8" y1="120" x2="26" y2="120" stroke="currentColor" strokeOpacity="0.52" strokeWidth="1" />
+                <line x1="214" y1="120" x2="232" y2="120" stroke="currentColor" strokeOpacity="0.52" strokeWidth="1" />
+              </svg>
+              <div className="entry-tether" />
             </div>
-            <h1 className="entry-title">{text.entryTitle}</h1>
-            <p className="entry-desc">{text.entryDesc}</p>
-            {cameraError && <p className="form-error">{cameraError}</p>}
-            <div className="entry-actions">
-              <button
-                type="button"
-                className="btn-primary btn-lg"
-                onClick={() => void startCamera(facingMode)}
-              >
-                <Camera size={18} />
-                {text.entryStartBtn}
-              </button>
-              <button type="button" className="btn-secondary btn-lg" onClick={handleEnterDemo}>
-                <Sparkles size={17} />
-                {text.entryDemoBtn}
-              </button>
-              <button
-                type="button"
-                className="btn-ghost btn-lg"
-                onClick={() => entryFileRef.current?.click()}
-              >
-                <ImagePlus size={17} />
-                {text.entryPhotoBtn}
-              </button>
+
+            {/* Frameless Left-Aligned Optical Boot Console */}
+            <div className="entry-console">
+              <div className="entry-status-line entry-reveal" style={{ animationDelay: '70ms' }}>
+                <span className="entry-status-led" aria-hidden="true" />
+                <span>LOCAL OPTICS · 478-PT MESH</span>
+              </div>
+
+              <h1 className="entry-title entry-reveal" style={{ animationDelay: '150ms' }}>
+                {text.entryTitle}
+              </h1>
+
+              <div className="entry-rule" aria-hidden="true" />
+
+              <p className="entry-desc entry-reveal" style={{ animationDelay: '280ms' }}>
+                {text.entryDesc}
+              </p>
+
+              {cameraError && <p className="form-error">{cameraError}</p>}
+
+              <div className="entry-actions entry-reveal" style={{ animationDelay: '390ms' }}>
+                <button
+                  type="button"
+                  className="entry-cta-primary"
+                  onClick={() => void startCamera(facingMode)}
+                >
+                  <Camera size={17} strokeWidth={2} />
+                  <span>{text.entryStartBtn}</span>
+                </button>
+
+                <div className="entry-secondary-row">
+                  <button
+                    type="button"
+                    className="entry-secondary-btn"
+                    onClick={handleEnterDemo}
+                  >
+                    <Sparkles size={14} strokeWidth={2} />
+                    <span>{text.entryDemoBtn}</span>
+                  </button>
+                  <span className="entry-secondary-sep" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className="entry-secondary-btn"
+                    onClick={() => entryFileRef.current?.click()}
+                  >
+                    <ImagePlus size={14} strokeWidth={2} />
+                    <span>{text.entryPhotoBtn}</span>
+                  </button>
+                </div>
+              </div>
+
+              <p className="entry-note entry-reveal" style={{ animationDelay: '490ms' }}>
+                {text.entryNote}
+              </p>
             </div>
-            <p className="entry-note">{text.entryNote}</p>
           </div>
         </section>
       )}
