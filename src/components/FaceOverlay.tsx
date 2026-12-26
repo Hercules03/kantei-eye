@@ -147,14 +147,14 @@ export function FaceOverlay({
         Math.max(74, viewport.height - estimatedPanelHeight - 98),
       );
       reticleAnchorY = clamp(activeFace.y + activeFace.height * 0.32, 80, viewport.height - 120);
-      panelAnchorY = clamp(panelTop + 88, 90, viewport.height - 140);
+      panelAnchorY = clamp(panelTop + 20, 82, viewport.height - 140);
     } else {
       panelLeft = Math.round((viewport.width - panelWidth) / 2);
       panelTop = measuredRect.top;
       reticleAnchorX = faceCenterX;
       reticleAnchorY = activeFace.y + activeFace.height;
       panelAnchorX = clamp(faceCenterX, panelLeft + 36, panelLeft + panelWidth - 36);
-      panelAnchorY = panelTop;
+      panelAnchorY = panelTop + 2;
     }
   } else if (isWide) {
     panelLeft = Math.round(viewport.width - panelWidth - 32);
@@ -199,7 +199,7 @@ export function FaceOverlay({
     ? { clipPath: `inset(0 0 ${clipBottomPx}px 0)` }
     : undefined;
 
-  const frameStroke = waveguide ? 'rgba(92, 255, 157, 0.34)' : 'rgba(186, 240, 255, 0.24)';
+  const frameStroke = waveguide ? 'rgba(92, 255, 157, 0.24)' : 'rgba(186, 240, 255, 0.16)';
 
   return (
     <div className="overlay-layer" aria-live="polite">

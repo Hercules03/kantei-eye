@@ -281,6 +281,7 @@ export function App() {
           setOpticsMode(!hasBoundProfileRef.current);
         }
         setStageMode('camera');
+        setScanKey(`cam-${Date.now()}`);
         setMirrored(desiredFacing === 'user');
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
@@ -462,6 +463,7 @@ export function App() {
                 mirroredRef.current,
               );
               if (rawFaces.length > 0) {
+                const hadFaces = trackedFacesRef.current.length > 0;
                 missedFramesRef.current = 0;
                 const nextFaces = reconcileTrackedFaces(
                   trackedFacesRef.current,
@@ -471,6 +473,9 @@ export function App() {
                 );
                 trackedFacesRef.current = nextFaces;
                 setFaces(nextFaces);
+                if (!hadFaces) {
+                  setScanKey(`lock-${Math.round(now)}`);
+                }
                 setActiveSlotId((currentSlot) => {
                   if (currentSlot !== null && nextFaces.some((f) => f.slotId === currentSlot)) {
                     return currentSlot;
@@ -826,6 +831,7 @@ export function App() {
     stopCamera();
     setPhotoUrl(null);
     setCameraError(null);
+    setScanKey(`demo-${Date.now()}`);
     setStageMode('demo');
   };
 
