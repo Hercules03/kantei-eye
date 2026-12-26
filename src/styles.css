@@ -24,9 +24,10 @@
     rgba(176, 232, 255, 0.06) 38%,
     rgba(6, 18, 38, 0.18) 100%
   );
-  --glass-surface: rgba(8, 22, 46, 0.34);
-  --glass-surface-strong: rgba(8, 20, 42, 0.56);
-  --glass-blur: blur(26px) saturate(190%) brightness(1.06);
+  --glass-surface: rgba(8, 22, 46, 0.44);
+  --glass-surface-strong: rgba(8, 20, 42, 0.68);
+  --glass-blur: blur(12px) saturate(135%);
+  --glass-blur-light: blur(10px) saturate(125%);
   --glass-border: rgba(214, 242, 255, 0.28);
   --glass-rim:
     inset 0 1px 0 rgba(255, 255, 255, 0.36),
@@ -134,16 +135,14 @@ select {
   padding: 10px 20px;
   border-radius: 999px;
   border: 1px solid var(--glass-border);
-  background: var(--glass-sheen), var(--glass-surface);
+  background: var(--glass-sheen), rgba(8, 22, 46, 0.72);
   font-family: var(--font-num);
   font-size: 13.5px;
   font-weight: 700;
   letter-spacing: 0.14em;
   color: #e6fbff;
   pointer-events: none;
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-rim), 0 0 32px rgba(56, 189, 248, 0.24);
+  box-shadow: var(--glass-rim), 0 0 28px rgba(56, 189, 248, 0.22);
 }
 
 .boot-dot {
@@ -183,7 +182,7 @@ select {
   z-index: 45;
   padding: 6px 14px;
   border-radius: 999px;
-  background: var(--glass-sheen), rgba(8, 22, 46, 0.56);
+  background: var(--glass-sheen), rgba(8, 22, 46, 0.76);
   border: 1px solid var(--glass-border);
   color: #f0fbff;
   font-size: 11.5px;
@@ -192,9 +191,7 @@ select {
   max-width: calc(100vw - 24px);
   overflow: hidden;
   text-overflow: ellipsis;
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-rim), 0 8px 26px rgba(0, 0, 0, 0.38);
+  box-shadow: var(--glass-rim), 0 8px 24px rgba(0, 0, 0, 0.38);
   text-shadow: 0 1px 2px rgba(0, 6, 18, 0.55);
 }
 
@@ -209,11 +206,9 @@ select {
   gap: 8px;
   padding: 6px 12px 6px 14px;
   border-radius: 999px;
-  background: var(--glass-sheen), rgba(8, 28, 58, 0.58);
+  background: var(--glass-sheen), rgba(8, 28, 58, 0.78);
   border: 1px solid var(--glass-border);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-rim), 0 8px 24px rgba(0, 0, 0, 0.42);
+  box-shadow: var(--glass-rim), 0 8px 22px rgba(0, 0, 0, 0.42);
 }
 
 .qr-link-banner a {
@@ -266,14 +261,12 @@ select {
   gap: 5px;
   padding: 5px 11px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(8, 20, 42, 0.34));
-  color: rgba(226, 244, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(8, 20, 42, 0.56));
+  color: rgba(226, 244, 255, 0.92);
   font-size: 11.5px;
   font-weight: 600;
-  backdrop-filter: blur(20px) saturate(185%);
-  -webkit-backdrop-filter: blur(20px) saturate(185%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 4px 14px rgba(0, 6, 18, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(0, 6, 18, 0.28);
   text-shadow: 0 1px 2px rgba(0, 6, 18, 0.5);
   white-space: nowrap;
   transition: transform 100ms var(--ease-out), border-color 140ms, background 140ms, filter 140ms;
@@ -492,14 +485,12 @@ select {
   min-width: 34px;
   padding: 0 11px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(8, 22, 46, 0.34));
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.18), rgba(8, 22, 46, 0.56));
   color: var(--text-main);
   font-size: 13px;
   font-weight: 600;
-  backdrop-filter: blur(20px) saturate(185%);
-  -webkit-backdrop-filter: blur(20px) saturate(185%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 4px 14px rgba(0, 6, 18, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 4px 12px rgba(0, 6, 18, 0.28);
   text-shadow: 0 1px 2px rgba(0, 6, 18, 0.45);
   transition: transform 120ms var(--ease-out), border-color 140ms, background 140ms, filter 140ms;
 }
@@ -1298,13 +1289,11 @@ select {
   gap: 8px;
   padding: 6px 15px;
   border-radius: 999px;
-  background: var(--glass-sheen), var(--glass-surface);
+  background: var(--glass-sheen), rgba(8, 22, 46, 0.68);
   border: 1px solid var(--glass-border);
   color: var(--text-main);
   font-size: 12.5px;
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-rim), 0 8px 24px rgba(0, 6, 18, 0.34);
+  box-shadow: var(--glass-rim), 0 8px 22px rgba(0, 6, 18, 0.34);
   text-shadow: 0 1px 2px rgba(0, 6, 18, 0.5);
 }
 
@@ -1337,6 +1326,7 @@ select {
   -webkit-backdrop-filter: var(--glass-blur);
   box-shadow: var(--glass-rim), var(--glass-shadow);
   text-shadow: 0 1px 3px rgba(0, 6, 18, 0.56);
+  transform: translateZ(0);
   overflow: hidden;
 }
 
@@ -1877,7 +1867,7 @@ select {
 .holo-panel.holo-panel--mini {
   padding: 7px 11px 6px;
   border-radius: 18px;
-  background: var(--glass-sheen), rgba(8, 22, 46, 0.42);
+  background: var(--glass-sheen), rgba(8, 22, 46, 0.5);
   overflow: hidden;
 }
 
@@ -2024,8 +2014,8 @@ select {
   border-radius: 22px;
   background: var(--glass-sheen), var(--glass-surface);
   border: 1px solid var(--glass-border);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur-light);
+  -webkit-backdrop-filter: var(--glass-blur-light);
   box-shadow: var(--glass-rim), 0 12px 32px rgba(0, 6, 20, 0.45);
   max-width: calc(100vw - 20px);
 }
@@ -2549,9 +2539,9 @@ select {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(2, 8, 22, 0.46);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(2, 8, 22, 0.58);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .modal-card {
@@ -2881,7 +2871,7 @@ select {
     gap: 3px;
     padding: 4px;
     border-radius: 20px;
-    background: var(--glass-sheen), rgba(8, 22, 46, 0.44);
+    background: var(--glass-sheen), rgba(8, 22, 46, 0.52);
     border: 1px solid var(--glass-border);
     box-shadow: var(--glass-rim), 0 10px 30px rgba(0, 6, 20, 0.42);
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
