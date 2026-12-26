@@ -168,18 +168,29 @@ export function FaceOverlay({
     ? reticleAnchorY
     : reticleAnchorY + (panelAnchorY - reticleAnchorY) * 0.46;
 
+  // Subtle RK800 3D spatial glass parallax tilt reacting to face screen coordinates
+  let tiltY = 0;
+  let tiltX = 2.2;
+  if (activeFace && viewport.width > 0 && viewport.height > 0) {
+    const nx = (activeFace.x + activeFace.width / 2) / viewport.width - 0.5;
+    const ny = (activeFace.y + activeFace.height / 2) / viewport.height - 0.42;
+    tiltY = clamp(nx * 9, -3.6, 3.6);
+    tiltX = clamp(2.4 - ny * 7, -2.5, 4.5);
+  }
+
   const panelStyle: CSSProperties = isWide
     ? {
         position: 'fixed',
         left: `${Math.round(panelLeft)}px`,
         top: `${Math.round(panelTop)}px`,
         width: `${panelWidth}px`,
+        transform: `perspective(960px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`,
       }
     : {
         position: 'fixed',
         left: '50%',
-        bottom: 'calc(60px + env(safe-area-inset-bottom, 0px))',
-        transform: 'translateX(-50%)',
+        bottom: 'calc(66px + env(safe-area-inset-bottom, 0px))',
+        transform: `translateX(-50%) perspective(960px) rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg)`,
         width: `${panelWidth}px`,
       };
 
@@ -188,8 +199,38 @@ export function FaceOverlay({
     ? { clipPath: `inset(0 0 ${clipBottomPx}px 0)` }
     : undefined;
 
+  const frameStroke = waveguide ? 'rgba(92, 255, 157, 0.34)' : 'rgba(186, 240, 255, 0.24)';
+
   return (
     <div className="overlay-layer" aria-live="polite">
+      {/* Subtle Diegetic Optical Viewfinder Registration Frame (zero GPU cost) */}
+      <svg
+        className="viewfinder-frame-svg"
+        width={viewport.width}
+        height={viewport.height}
+        viewBox={`0 0 ${viewport.width} ${viewport.height}`}
+        aria-hidden="true"
+      >
+        <g stroke={frameStroke} strokeWidth="1" fill="none">
+          {/* 4 outer lens registration corners */}
+          <path d={`M 14 70 L 14 54 L 30 54`} />
+          <path d={`M ${viewport.width - 30} 54 L ${viewport.width - 14} 54 L ${viewport.width - 14} 70`} />
+          <path d={`M 14 ${viewport.height - 86} L 14 ${viewport.height - 70} L 30 ${viewport.height - 70}`} />
+          <path d={`M ${viewport.width - 30} ${viewport.height - 70} L ${viewport.width - 14} ${viewport.height - 70} L ${viewport.width - 14} ${viewport.height - 86}`} />
+          {/* Side vertical micro scale ticks */}
+          {[0.3, 0.38, 0.46, 0.54, 0.62].map((ratio) => {
+            const ty = Math.round(viewport.height * ratio);
+            const len = ratio === 0.46 ? 9 : 4;
+            return (
+              <g key={ratio}>
+                <line x1="14" y1={ty} x2={14 + len} y2={ty} />
+                <line x1={viewport.width - 14 - len} y1={ty} x2={viewport.width - 14} y2={ty} />
+              </g>
+            );
+          })}
+        </g>
+      </svg>
+
       {/* SVG reticles & tether */}
       <svg
         className="overlay-svg"
@@ -202,50 +243,77 @@ export function FaceOverlay({
         {faces.map((face, idx) => {
           const isActive = activeFace?.slotId === face.slotId;
           const hideBox = isActive && meshActive;
+          const cx = face.x + face.width / 2;
+          const cy = face.y + face.height / 2;
+          const ringR = Math.max(face.width, face.height) * 0.54;
+          const accent = waveguide ? '#5cff9d' : '#7ae8ff';
+          const tagLabel = isActive
+            ? isDemo
+              ? text.demoTargetLabel
+              : !opticsMode && profile.source !== 'preset' && profile.source !== 'random'
+                ? `LINKED · ${profile.titleEn.startsWith('@') ? profile.titleEn : profile.name.slice(0, 14)}`
+                : `RK-LOCK ${Math.round(face.confidence * 100)}%`
+            : `#${idx + 1} ${text.tapTargetHint}`;
+
+          // Leader callout anchored cleanly off upper-right arc when room allows
+          const calloutRight = cx + ringR * 0.72 + 118 < viewport.width;
+          const leaderStartX = cx + (calloutRight ? ringR * 0.68 : -ringR * 0.68);
+          const leaderStartY = Math.max(66, cy - ringR * 0.64);
+          const leaderEndX = leaderStartX + (calloutRight ? 26 : -26);
+          const leaderEndY = Math.max(62, leaderStartY - 14);
+
           return (
             <g className={isActive ? 'reticle-group' : 'reticle-group--idle'} key={face.slotId}>
-              {!hideBox && (
-                <rect
+              {/* Connor RK800 concentric optical open arcs on active target */}
+              {isActive && (
+                <g opacity={hideBox ? 0.58 : 0.84}>
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={ringR}
+                    fill="none"
+                    stroke={accent}
+                    strokeWidth="1.15"
+                    strokeDasharray={`${Math.round(ringR * 0.75)} ${Math.round(ringR * 0.42)}`}
+                  />
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={ringR + 6}
+                    fill="none"
+                    stroke={waveguide ? 'rgba(92,255,157,0.32)' : 'rgba(216,246,255,0.28)'}
+                    strokeWidth="0.8"
+                    strokeDasharray="3 8"
+                  />
+                  {/* Diagonal diegetic leader line to floating tag */}
+                  <polyline
+                    points={`${leaderStartX},${leaderStartY} ${leaderEndX},${leaderEndY} ${leaderEndX + (calloutRight ? 18 : -18)},${leaderEndY}`}
+                    fill="none"
+                    stroke={accent}
+                    strokeWidth="1.1"
+                  />
+                  <circle cx={leaderStartX} cy={leaderStartY} r="2.2" fill={accent} />
+                </g>
+              )}
+
+              {!isActive && (
+                <CornerBrackets
                   x={face.x}
                   y={face.y}
-                  width={face.width}
-                  height={face.height}
-                  fill={isActive ? 'rgba(92, 225, 255, 0.04)' : 'rgba(92, 225, 255, 0.02)'}
-                  stroke={isActive ? 'rgba(92, 225, 255, 0.35)' : 'rgba(148, 214, 246, 0.32)'}
-                  strokeWidth="1"
-                  strokeDasharray="6 5"
+                  w={face.width}
+                  h={face.height}
+                  color={waveguide ? 'rgba(92, 255, 157, 0.45)' : 'rgba(186, 238, 255, 0.52)'}
+                  thin={true}
                 />
               )}
-              <CornerBrackets
-                x={face.x}
-                y={face.y}
-                w={face.width}
-                h={face.height}
-                color={
-                  waveguide
-                    ? isActive
-                      ? 'rgba(92, 255, 157, 0.9)'
-                      : 'rgba(92, 255, 157, 0.45)'
-                    : isActive
-                      ? hideBox
-                        ? 'rgba(92, 225, 255, 0.5)'
-                        : '#5ce1ff'
-                      : 'rgba(148, 214, 246, 0.62)'
-                }
-                thin={hideBox || waveguide}
-              />
+
               <text
-                x={face.x}
-                y={Math.max(88, face.y - 8)}
+                x={isActive ? leaderEndX + (calloutRight ? 22 : -22) : face.x}
+                y={isActive ? leaderEndY + 4 : Math.max(76, face.y - 8)}
+                textAnchor={isActive && !calloutRight ? 'end' : 'start'}
                 className={isActive ? 'reticle-tag' : 'reticle-tag reticle-tag--idle'}
               >
-                {isActive
-                  ? isDemo
-                    ? text.demoTargetLabel
-                    : !opticsMode && profile.source !== 'preset' && profile.source !== 'random'
-                      ? `LINKED · ${profile.titleEn.startsWith('@') ? profile.titleEn : profile.name.slice(0, 14)}`
-                      : `${hideBox ? 'LOCK' : 'TARGET'} ${Math.round(face.confidence * 100)}%`
-                  : `#${idx + 1} ${text.tapTargetHint}`}
+                {tagLabel}
               </text>
             </g>
           );

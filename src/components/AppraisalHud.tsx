@@ -45,6 +45,32 @@ interface AppraisalHudProps {
   opticsHistory?: DailyOpticsEntry[];
 }
 
+function CyberLedRing({ status }: { status: 'cyan' | 'amber' | 'crimson' }) {
+  return (
+    <svg
+      className={`rk-led rk-led--${status}`}
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeDasharray="16 6 8 6"
+        strokeLinecap="round"
+        className="rk-led-outer"
+      />
+      <circle cx="12" cy="12" r="4.4" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.7" />
+      <circle cx="12" cy="12" r="1.8" fill="currentColor" />
+    </svg>
+  );
+}
+
 function OpticsHistorySparkline({ entries }: { entries: DailyOpticsEntry[] }) {
   const w = 280;
   const h = 44;
@@ -152,19 +178,22 @@ export function AppraisalHud({
             className={`hud-header ${isMini ? 'hud-header--mini' : ''}`}
             onClick={isMini && onToggleExpand ? onToggleExpand : undefined}
           >
-            <div className="hud-identity">
-              {!isMini && (
-                <div className="hud-source-row">
-                  <span className="hud-source-chip hud-source-chip--live">
-                    <Radio size={11} />
-                    {text.opticsChip}
-                  </span>
-                </div>
-              )}
-              <h2 className="hud-name">{isMini ? text.opticsChip.replace('OPTICS · ', '') : text.opticsTitle}</h2>
-              <p className="hud-title">
-                <span>{o ? `${framingLabel} · ${exprLabel}` : text.opticsWaiting}</span>
-              </p>
+            <div className="hud-identity-row">
+              <CyberLedRing status={isWarnFrame ? 'amber' : 'cyan'} />
+              <div className="hud-identity">
+                {!isMini && (
+                  <div className="hud-source-row">
+                    <span className="hud-source-chip hud-source-chip--live">
+                      <Radio size={11} />
+                      {text.opticsChip}
+                    </span>
+                  </div>
+                )}
+                <h2 className="hud-name">{isMini ? text.opticsChip.replace('OPTICS · ', '') : text.opticsTitle}</h2>
+                <p className="hud-title">
+                  <span>{o ? `${framingLabel} · ${exprLabel}` : text.opticsWaiting}</span>
+                </p>
+              </div>
             </div>
             <div className="hud-header-right">
               <div className="overall-badge optics-badge" title="Live Optical Quality">
@@ -306,11 +335,14 @@ export function AppraisalHud({
     );
   }
 
+  const ledStatus: 'cyan' | 'amber' | 'crimson' =
+    ambLevel === 'critical' ? 'crimson' : ambLevel === 'high' ? 'amber' : 'cyan';
+
   return (
     <div className={`holo-shell ${rarityClass}`}>
       <section
         key={scanKey}
-        className={`holo-panel ${compact ? 'holo-panel--compact' : ''} ${isMini ? 'holo-panel--mini' : ''} ${rarityClass} scan-enter`}
+        className={`holo-panel ${compact ? 'holo-panel--compact' : ''} ${isMini ? 'holo-panel--mini' : ''} ${rarityClass} ${ambLevel === 'critical' ? 'is-deviant' : ''} scan-enter`}
         aria-label={`${text.hudAriaPrefix} ${profile.name}`}
       >
         <div className="holo-scanline" aria-hidden="true" />
@@ -323,29 +355,32 @@ export function AppraisalHud({
           className={`hud-header ${isMini ? 'hud-header--mini' : ''}`}
           onClick={isMini && onToggleExpand ? onToggleExpand : undefined}
         >
-          <div className="hud-identity">
-            {!isMini && (
-              <div className="hud-source-row">
-                <span className="hud-source-chip">{profile.sourceLabel}</span>
-                {showDemoTag && <span className="rarity-tag rarity-tag--demo">{text.opticsDemoTag}</span>}
-                {!showDemoTag && overallRank === 'S' && <span className="rarity-tag rarity-tag--ssr">APEX</span>}
-                {!showDemoTag && overallRank === 'A' && <span className="rarity-tag rarity-tag--sr">PRIME</span>}
-              </div>
-            )}
-            <h2 className="hud-name">{profile.name}</h2>
-            <p className="hud-title">
-              <span>{profile.titleZh}</span>
-              {!isMini && <span className="hud-title-en">{profile.titleEn}</span>}
-            </p>
-            {profile.signals && profile.signals.length > 0 && !isMini && (
-              <div className="signal-row" aria-label="Detected signals">
-                {profile.signals.slice(0, 5).map((sig) => (
-                  <span className="signal-chip" key={sig}>
-                    {sig}
-                  </span>
-                ))}
-              </div>
-            )}
+          <div className="hud-identity-row">
+            <CyberLedRing status={ledStatus} />
+            <div className="hud-identity">
+              {!isMini && (
+                <div className="hud-source-row">
+                  <span className="hud-source-chip">{profile.sourceLabel}</span>
+                  {showDemoTag && <span className="rarity-tag rarity-tag--demo">{text.opticsDemoTag}</span>}
+                  {!showDemoTag && overallRank === 'S' && <span className="rarity-tag rarity-tag--ssr">APEX</span>}
+                  {!showDemoTag && overallRank === 'A' && <span className="rarity-tag rarity-tag--sr">PRIME</span>}
+                </div>
+              )}
+              <h2 className="hud-name">{profile.name}</h2>
+              <p className="hud-title">
+                <span>{profile.titleZh}</span>
+                {!isMini && <span className="hud-title-en">{profile.titleEn}</span>}
+              </p>
+              {profile.signals && profile.signals.length > 0 && !isMini && (
+                <div className="signal-row" aria-label="Detected signals">
+                  {profile.signals.slice(0, 5).map((sig) => (
+                    <span className="signal-chip" key={sig}>
+                      {sig}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
           <div className="hud-header-right">
             <div className={`overall-badge ${rankClass(overallRank)}`} title={text.overallTitle}>

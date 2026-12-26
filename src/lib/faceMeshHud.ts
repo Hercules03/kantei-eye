@@ -57,27 +57,29 @@ function drawIrisReticle(
   waveguide = false,
 ) {
   ctx.save();
-  ctx.strokeStyle = waveguide ? 'rgba(92, 255, 157, 0.84)' : 'rgba(92, 225, 255, 0.72)';
-  ctx.lineWidth = 0.95;
+  ctx.strokeStyle = waveguide ? 'rgba(92, 255, 157, 0.86)' : 'rgba(186, 244, 255, 0.82)';
+  ctx.lineWidth = 0.9;
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.stroke();
 
-  const tick = radius + 3.2;
+  // Subtle RK800 diamond tick points at 0/90/180/270 deg
+  const tick = radius + 3;
+  ctx.strokeStyle = waveguide ? 'rgba(184, 255, 178, 0.85)' : 'rgba(56, 217, 255, 0.85)';
   ctx.beginPath();
   ctx.moveTo(x - tick, y);
-  ctx.lineTo(x - radius + 1.5, y);
-  ctx.moveTo(x + radius - 1.5, y);
+  ctx.lineTo(x - radius + 1.2, y);
+  ctx.moveTo(x + radius - 1.2, y);
   ctx.lineTo(x + tick, y);
   ctx.moveTo(x, y - tick);
-  ctx.lineTo(x, y - radius + 1.5);
-  ctx.moveTo(x, y + radius - 1.5);
+  ctx.lineTo(x, y - radius + 1.2);
+  ctx.moveTo(x, y + radius - 1.2);
   ctx.lineTo(x, y + tick);
   ctx.stroke();
 
-  ctx.fillStyle = waveguide ? 'rgba(184, 255, 178, 0.92)' : 'rgba(186, 238, 255, 0.82)';
+  ctx.fillStyle = waveguide ? '#d8ffe4' : '#ffffff';
   ctx.beginPath();
-  ctx.arc(x, y, 1.2, 0, Math.PI * 2);
+  ctx.arc(x, y, 1.15, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -183,7 +185,7 @@ export function renderSpatialTelemetry(
     ctx.clip();
   }
 
-  // 1. 3D Face Wireframe & Optics
+  // 1. 3D Face Wireframe & Optics (CyberLife glacial white-cyan)
   if (faceLandmarks && faceLandmarks.length > 0) {
     // Ultra-fine tessellation mesh
     drawConnectorSet(
@@ -191,8 +193,8 @@ export function renderSpatialTelemetry(
       faceLandmarks,
       FaceLandmarker.FACE_LANDMARKS_TESSELATION,
       toScreen,
-      waveguide ? 'rgba(92, 255, 157, 0.14)' : 'rgba(92, 225, 255, 0.11)',
-      0.55,
+      waveguide ? 'rgba(92, 255, 157, 0.14)' : 'rgba(186, 240, 255, 0.1)',
+      0.5,
     );
 
     // Subtle crisp face oval contour
@@ -201,8 +203,8 @@ export function renderSpatialTelemetry(
       faceLandmarks,
       FaceLandmarker.FACE_LANDMARKS_FACE_OVAL,
       toScreen,
-      waveguide ? 'rgba(92, 255, 157, 0.56)' : 'rgba(92, 225, 255, 0.42)',
-      0.9,
+      waveguide ? 'rgba(92, 255, 157, 0.56)' : 'rgba(148, 232, 255, 0.36)',
+      0.85,
     );
 
     // Eye contours
@@ -211,7 +213,7 @@ export function renderSpatialTelemetry(
       faceLandmarks,
       FaceLandmarker.FACE_LANDMARKS_LEFT_EYE,
       toScreen,
-      waveguide ? 'rgba(184, 255, 198, 0.72)' : 'rgba(186, 238, 255, 0.56)',
+      waveguide ? 'rgba(184, 255, 198, 0.72)' : 'rgba(232, 250, 255, 0.62)',
       0.85,
     );
     drawConnectorSet(
@@ -219,7 +221,7 @@ export function renderSpatialTelemetry(
       faceLandmarks,
       FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE,
       toScreen,
-      waveguide ? 'rgba(184, 255, 198, 0.72)' : 'rgba(186, 238, 255, 0.56)',
+      waveguide ? 'rgba(184, 255, 198, 0.72)' : 'rgba(232, 250, 255, 0.62)',
       0.85,
     );
 

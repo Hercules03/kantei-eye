@@ -173,6 +173,10 @@ export interface UiStrings {
   bleHint: string;
   proximityIosNote: string;
   proximityEmpty: string;
+  menuBtn: string;
+  menuTitle: string;
+  menuSensors: string;
+  menuTools: string;
   rosterTabPresets: string;
   rosterTabSaved: string;
   rosterTabDuo: string;
@@ -449,6 +453,10 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     bleHint: '支援廣播名稱前綴為 gh:<user> 或 kantei:<user> 嘅 BLE 胸章 / ESP32。',
     proximityIosNote: 'iPhone Safari 唔支援網頁版 NFC / BLE；iOS 請直接用系統輕碰寫咗 #gh= 嘅 NFC 貼紙自動開啟。',
     proximityEmpty: '未偵測到有效 KANTEI / GitHub 記錄。',
+    menuBtn: '控制台',
+    menuTitle: 'OPTICS // 系統控制台',
+    menuSensors: '光學與感測器',
+    menuTools: '數據與工具',
     rosterTabPresets: '範本檔案',
     rosterTabSaved: 'INDEX 編隊',
     rosterTabDuo: '雙核相性',
@@ -739,6 +747,10 @@ export const UI_TEXT: Record<Locale, UiStrings> = {
     bleHint: '名前プレフィックス gh:<user> / kantei:<user> の BLE バッジに対応。',
     proximityIosNote: 'iPhone Safari は Web NFC / BLE 非対応です。iOS は #gh= URL を書いた NFC タグをかざして起動してください。',
     proximityEmpty: '有効な KANTEI / GitHub データが見つかりません。',
+    menuBtn: 'メニュー',
+    menuTitle: 'OPTICS // システム制御',
+    menuSensors: '光学・センサー',
+    menuTools: 'データ・ツール',
     rosterTabPresets: '範本',
     rosterTabSaved: 'INDEX',
     rosterTabDuo: '相性',

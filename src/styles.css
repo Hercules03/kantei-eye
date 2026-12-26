@@ -1665,13 +1665,16 @@ select {
   text-align: center;
 }
 
+/* Segmented CyberLife RK800 FUI Micro-Tick Gauge (zero extra DOM, zero GPU cost) */
 .bar-track {
   position: relative;
-  height: 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.11);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  height: 7px;
+  border-radius: 2px;
+  background: rgba(215, 244, 255, 0.12);
+  border: 0;
   overflow: hidden;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px);
 }
 
 .bar-potential {
@@ -1970,9 +1973,299 @@ select {
 
 .holo-panel.holo-panel--mini {
   padding: 7px 11px 6px;
-  border-radius: 18px;
-  background: var(--glass-sheen), rgba(6, 18, 38, 0.3);
+  border-radius: 16px;
+  background: var(--glass-sheen), rgba(8, 22, 42, 0.26);
   overflow: hidden;
+}
+
+.holo-panel.is-deviant::before {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 225, 232, 0.85) 0%,
+    rgba(255, 77, 109, 0.72) 32%,
+    rgba(255, 255, 255, 0.08) 58%,
+    rgba(255, 77, 109, 0.58) 100%
+  );
+}
+
+.hud-identity-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.rk-led {
+  flex-shrink: 0;
+}
+
+.rk-led--cyan {
+  color: #5ce1ff;
+  filter: drop-shadow(0 0 6px rgba(92, 225, 255, 0.75));
+}
+
+.rk-led--amber {
+  color: #fbbf24;
+  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.75));
+}
+
+.rk-led--crimson {
+  color: #ff4d6d;
+  filter: drop-shadow(0 0 8px rgba(255, 77, 109, 0.85));
+  animation: pulse-dot 0.9s ease-in-out infinite;
+}
+
+.rk-led-outer {
+  transform-origin: 12px 12px;
+  animation: spin 9s linear infinite;
+}
+
+.viewfinder-frame-svg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.live-sensor-strip {
+  position: fixed;
+  top: calc(44px + env(safe-area-inset-top, 0px));
+  left: 14px;
+  z-index: 25;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sensor-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(6, 18, 36, 0.52);
+  color: #e6f9ff;
+  font-family: var(--font-num);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.sensor-badge.is-gold {
+  border-color: rgba(246, 201, 103, 0.65);
+  color: #fff3d1;
+}
+
+.sensor-badge.is-cyan {
+  border-color: rgba(92, 225, 255, 0.68);
+  color: #cffafe;
+}
+
+.sensor-badge.is-err {
+  border-color: rgba(255, 77, 109, 0.75);
+  color: #fecdd3;
+}
+
+/* Floating 3-Control Diegetic Viewfinder Bar */
+.vf-controls {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  max-width: 440px;
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+.vf-pill,
+.vf-shutter {
+  pointer-events: auto;
+}
+
+.vf-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 242, 255, 0.28);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(8, 22, 46, 0.48));
+  color: #eef8ff;
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 8px 20px rgba(0, 6, 20, 0.35);
+  text-shadow: 0 1px 2px rgba(0, 6, 18, 0.65);
+  transition: transform 110ms var(--ease-out), border-color 140ms, filter 140ms;
+}
+
+.vf-pill:active,
+.vf-shutter:active {
+  transform: scale(0.94);
+  filter: brightness(1.15);
+}
+
+.vf-pill.is-active,
+.vf-pill--mode {
+  border-color: rgba(125, 232, 255, 0.56);
+}
+
+.vf-active-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--holo-gold);
+  box-shadow: 0 0 8px var(--holo-gold);
+}
+
+.vf-shutter {
+  width: 46px;
+  height: 46px;
+  padding: 4px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(232, 250, 255, 0.72);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(8, 24, 48, 0.42));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 18px rgba(92, 225, 255, 0.28);
+  display: grid;
+  place-items: center;
+  transition: transform 110ms var(--ease-out), filter 140ms;
+}
+
+.vf-shutter-core {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: linear-gradient(145deg, rgba(165, 243, 252, 0.92), rgba(56, 189, 248, 0.85));
+  color: #031326;
+  display: grid;
+  place-items: center;
+}
+
+/* Frosted Crystal Command Drawer */
+.cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 14px;
+  background: rgba(2, 8, 22, 0.42);
+}
+
+.cmd-drawer {
+  position: relative;
+  width: 100%;
+  max-width: 430px;
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-radius: 22px;
+  background: var(--glass-sheen), rgba(8, 20, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-rim), 0 24px 60px rgba(0, 6, 22, 0.65);
+  overflow: hidden;
+  animation: panel-lock 180ms var(--ease-out) 1;
+}
+
+.cmd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.cmd-eyebrow {
+  font-family: var(--font-num);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--holo-cyan);
+}
+
+.cmd-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-dim);
+  letter-spacing: 0.06em;
+  margin: 10px 0 6px;
+}
+
+.cmd-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.cmd-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 58px;
+  padding: 8px 6px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e6f6ff;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: transform 100ms var(--ease-out), border-color 140ms, background 140ms;
+}
+
+.cmd-tile:active {
+  transform: scale(0.95);
+}
+
+.cmd-tile.is-cyan {
+  border-color: rgba(92, 225, 255, 0.65);
+  background: rgba(14, 92, 152, 0.36);
+  color: #e6fcff;
+}
+
+.cmd-tile.is-gold {
+  border-color: rgba(246, 201, 103, 0.68);
+  background: rgba(120, 74, 12, 0.34);
+  color: #fff6d9;
+}
+
+.cmd-tile.is-err {
+  border-color: rgba(255, 77, 109, 0.72);
+  color: #fecdd3;
+}
+
+.app-shell.is-glass-mode .vf-pill,
+.app-shell.is-glass-mode .vf-shutter,
+.app-shell.is-glass-mode .cmd-drawer {
+  background: rgba(0, 12, 5, 0.84);
+  border-color: rgba(92, 255, 157, 0.6);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.app-shell.is-glass-mode .vf-shutter-core {
+  background: #5cff9d;
+  color: #010803;
+}
+
+.app-shell.is-glass-mode .rk-led--cyan,
+.app-shell.is-glass-mode .rk-led--amber,
+.app-shell.is-glass-mode .rk-led--crimson {
+  color: #5cff9d;
+  filter: none;
 }
 
 .holo-panel--mini .hud-scroll-body {
@@ -2902,7 +3195,9 @@ select {
   .tab-btn:hover,
   .hud-expand-btn:hover,
   .hud-mini-toggle:hover,
-  .expr-pill:hover {
+  .expr-pill:hover,
+  .vf-pill:hover,
+  .cmd-tile:hover {
     border-color: var(--holo-cyan);
     background: rgba(16, 66, 122, 0.72);
   }
@@ -2946,8 +3241,7 @@ select {
   .top-btn--desktop-only {
     display: none;
   }
-  .top-bar--camera .brand-en,
-  .top-bar--camera .fps-tag {
+  .top-bar--camera .brand-en {
     display: none;
   }
   .brand-en {
@@ -3012,10 +3306,10 @@ select {
     background: linear-gradient(145deg, rgba(246, 201, 103, 0.24), rgba(180, 120, 20, 0.18));
   }
   .toast-pill {
-    top: calc(82px + env(safe-area-inset-top, 0px));
+    top: calc(48px + env(safe-area-inset-top, 0px));
   }
   .searching-pill {
-    top: calc(80px + env(safe-area-inset-top, 0px));
+    top: calc(50px + env(safe-area-inset-top, 0px));
   }
   .tab-row {
     padding: 10px 14px 0;
@@ -3099,7 +3393,9 @@ select {
   .scan-enter .bar-current,
   .ambition--critical,
   .searching-dot,
-  .ssr-shimmer {
+  .ssr-shimmer,
+  .rk-led-outer,
+  .rk-led--crimson {
     animation: none !important;
   }
   .hud-anchor {

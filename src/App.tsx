@@ -10,6 +10,7 @@ import {
   Hand,
   ImagePlus,
   ListChecks,
+  Menu,
   Mic,
   MicOff,
   QrCode,
@@ -21,6 +22,7 @@ import {
   Users,
   Volume2,
   VolumeX,
+  X,
   Eye,
 } from 'lucide-react';
 import { CaptureModal } from './components/CaptureModal';
@@ -126,6 +128,7 @@ export function App() {
   const [scanKey, setScanKey] = useState<string>(() => getPresetProfiles(getInitialLocale())[0].id);
   const [roster, setRoster] = useState<AppraisalProfile[]>(() => loadRoster());
   const [activeModal, setActiveModal] = useState<ActiveModal>('none');
+  const [menuOpen, setMenuOpen] = useState(false);
   const [captureBlob, setCaptureBlob] = useState<Blob | null>(null);
   const [captureLoading, setCaptureLoading] = useState(false);
   const [captureError, setCaptureError] = useState<string | null>(null);
@@ -1167,10 +1170,10 @@ export function App() {
         </div>
       )}
 
-      {/* Slim Top Bar */}
+      {/* Minimal Diegetic Viewfinder Header */}
       <header className={`top-bar ${stageMode === 'camera' ? 'top-bar--camera' : ''}`}>
         <div className="brand-mark">
-          <Eye size={16} strokeWidth={2.2} className="brand-icon" />
+          <Eye size={15} strokeWidth={2} className="brand-icon" />
           <span className="brand-zh">{text.brandTitle}</span>
           <span className="brand-en">{text.brandSub}</span>
           {stageMode === 'camera' && (
@@ -1179,13 +1182,6 @@ export function App() {
                 trackerStatus === 'ready' ? 'is-live' : trackerStatus === 'error' ? 'is-error' : ''
               }`}
               title={
-                trackerStatus === 'loading'
-                  ? text.statusLoading
-                  : trackerStatus === 'error'
-                    ? text.statusError
-                    : text.statusLive
-              }
-              aria-label={
                 trackerStatus === 'loading'
                   ? text.statusLoading
                   : trackerStatus === 'error'
@@ -1210,174 +1206,75 @@ export function App() {
           >
             <Glasses size={14} />
           </button>
-          <button
-            type="button"
-            className="top-btn"
-            onClick={() => setSfxEnabled((s) => !s)}
-            aria-label={sfxEnabled ? text.sfxOnTitle : text.sfxOffTitle}
-            title={sfxEnabled ? text.sfxOnTitle : text.sfxOffTitle}
-          >
-            {sfxEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-          </button>
-          <button
-            type="button"
-            className="top-btn top-btn--lang"
-            onClick={handleToggleLocale}
-            aria-label={text.toggleAria}
-            title={text.toggleAria}
-          >
-            <Globe size={13} />
-            <span>{text.toggleLabel}</span>
-          </button>
+          {stageMode === 'idle' && (
+            <button
+              type="button"
+              className="top-btn top-btn--lang"
+              onClick={handleToggleLocale}
+              aria-label={text.toggleAria}
+              title={text.toggleAria}
+            >
+              <Globe size={13} />
+              <span>{text.toggleLabel}</span>
+            </button>
+          )}
           {stageMode === 'camera' && (
-            <>
-              <button
-                type="button"
-                className="top-btn top-btn--desktop-only"
-                onClick={() => setMirrored((m) => !m)}
-                aria-label={text.mirrorTitle}
-                title={text.mirrorTitle}
-              >
-                <FlipHorizontal2 size={14} />
-              </button>
-              <button
-                type="button"
-                className="top-btn"
-                onClick={handleFlipCamera}
-                aria-label={text.flipTitle}
-                title={text.flipTitle}
-              >
-                <SwitchCamera size={14} />
-              </button>
-              <button type="button" className="top-btn top-btn--text" onClick={handleEnterDemo}>
-                {text.demoBtn}
-              </button>
-            </>
+            <button
+              type="button"
+              className="top-btn"
+              onClick={handleFlipCamera}
+              aria-label={text.flipTitle}
+              title={text.flipTitle}
+            >
+              <SwitchCamera size={14} />
+            </button>
           )}
-          {stageMode === 'photo' && (
-            <>
-              <button
-                type="button"
-                className="top-btn top-btn--text"
-                onClick={() => entryFileRef.current?.click()}
-              >
-                {text.photoExitBtn}
-              </button>
-              <button
-                type="button"
-                className="top-btn top-btn--primary"
-                onClick={() => void startCamera(facingMode)}
-              >
-                <Camera size={15} />
-                {text.openCameraBtn}
-              </button>
-            </>
-          )}
-          {stageMode === 'demo' && (
+          {(stageMode === 'demo' || stageMode === 'photo') && (
             <button
               type="button"
               className="top-btn top-btn--primary"
               onClick={() => void startCamera(facingMode)}
             >
-              <Camera size={15} />
-              {text.openCameraBtn}
+              <Camera size={14} />
+              <span>{text.openCameraBtn}</span>
             </button>
           )}
         </div>
       </header>
 
-      {/* Ultra-slim Optics Control Strip (Camera mode — all 6 fit zero-clip on 390px mobile) */}
-      {stageMode === 'camera' && (
-        <div className="camera-pills-row">
-          <button
-            type="button"
-            className={`expr-pill ${meshEnabled ? 'is-qr-on' : ''} ${landmarkerStatus === 'error' ? 'is-error' : ''}`}
-            aria-pressed={meshEnabled}
-            onClick={() => setMeshEnabled((prev) => !prev)}
-          >
-            <ScanFace size={12} />
-            <span className="pill-label-full">
-              {meshEnabled && landmarkerStatus === 'loading' ? text.meshLoading : text.meshBtn}
-            </span>
-            <span className="pill-label-short">
-              {meshEnabled && landmarkerStatus === 'loading' ? '…' : text.pillShort.mesh}
-            </span>
-          </button>
-          <button
-            type="button"
-            className={`expr-pill ${exprEnabled ? 'is-on' : ''}`}
-            aria-pressed={exprEnabled}
-            onClick={() => setExprEnabled((prev) => !prev)}
-          >
-            <Smile size={12} />
-            <span className="pill-label-full">
-              {!exprEnabled
-                ? text.exprBtnOff
-                : landmarkerStatus === 'loading'
-                  ? text.exprBtnLoading
-                  : activeBuff
-                    ? `${locale === 'ja' ? activeBuff.labelJa : activeBuff.labelZh}`
-                    : text.exprBtnOff}
-            </span>
-            <span className="pill-label-short">
-              {exprEnabled && landmarkerStatus === 'loading' ? '…' : text.pillShort.expr}
-            </span>
-          </button>
-          <button
-            type="button"
-            className={`expr-pill ${voiceEnabled ? 'is-on' : ''}`}
-            aria-pressed={voiceEnabled}
-            onClick={() => {
-              if (!voiceEnabled && voiceCoachActive) setVoiceCoachActive(false);
-              setVoiceEnabled((prev) => !prev);
-            }}
-          >
-            {voiceEnabled ? <Mic size={12} /> : <MicOff size={12} />}
-            <span className="pill-label-full">{voiceEnabled ? text.voiceListening : text.voiceBtn}</span>
-            <span className="pill-label-short">{text.pillShort.voice}</span>
-          </button>
-          <button
-            type="button"
-            className={`expr-pill ${handEnabled ? 'is-on' : ''} ${handStatus === 'error' ? 'is-error' : ''}`}
-            aria-pressed={handEnabled}
-            onClick={() => setHandEnabled((prev) => !prev)}
-          >
-            <Hand size={12} />
-            <span className="pill-label-full">
-              {handEnabled && handStatus === 'loading'
-                ? text.handLoading
-                : handEnabled && handHint
-                  ? `${text.handBtn} · ${handHint}`
-                  : text.handBtn}
-            </span>
-            <span className="pill-label-short">
-              {handEnabled && handStatus === 'loading'
-                ? '…'
-                : handEnabled && handHint
-                  ? handHint
-                  : text.pillShort.hand}
-            </span>
-          </button>
-          <button
-            type="button"
-            className={`expr-pill ${qrScanEnabled ? 'is-qr-on' : ''}`}
-            aria-pressed={qrScanEnabled}
-            onClick={() => setQrScanEnabled((prev) => !prev)}
-          >
-            <QrCode size={12} />
-            <span className="pill-label-full">{qrScanEnabled ? text.qrScanActive : text.qrScanBtn}</span>
-            <span className="pill-label-short">{text.pillShort.qr}</span>
-          </button>
-          <button
-            type="button"
-            className={`expr-pill expr-pill--mobile-only ${mirrored ? 'is-qr-on' : ''}`}
-            aria-pressed={mirrored}
-            onClick={() => setMirrored((m) => !m)}
-            aria-label={text.mirrorTitle}
-          >
-            <FlipHorizontal2 size={12} />
-            <span className="pill-label-short">{text.pillShort.mirror}</span>
-          </button>
+      {/* Diegetic Active-Sensor Micro Badges (only visible when opt-in sensors are live) */}
+      {stageMode === 'camera' && (exprEnabled || voiceEnabled || handEnabled || qrScanEnabled) && (
+        <div className="live-sensor-strip" aria-live="polite">
+          {exprEnabled && (
+            <button type="button" className="sensor-badge is-gold" onClick={() => setExprEnabled(false)}>
+              <Smile size={11} />
+              <span>
+                {activeBuff ? (locale === 'ja' ? activeBuff.labelJa : activeBuff.labelZh) : text.pillShort.expr}
+              </span>
+            </button>
+          )}
+          {voiceEnabled && (
+            <button type="button" className="sensor-badge is-gold" onClick={() => setVoiceEnabled(false)}>
+              <Mic size={11} />
+              <span>MIC</span>
+            </button>
+          )}
+          {handEnabled && (
+            <button
+              type="button"
+              className={`sensor-badge ${handStatus === 'error' ? 'is-err' : 'is-gold'}`}
+              onClick={() => setHandEnabled(false)}
+            >
+              <Hand size={11} />
+              <span>{handStatus === 'loading' ? '…' : handHint ?? 'HAND'}</span>
+            </button>
+          )}
+          {qrScanEnabled && (
+            <button type="button" className="sensor-badge is-cyan" onClick={() => setQrScanEnabled(false)}>
+              <QrCode size={11} />
+              <span>QR SCAN</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -1475,43 +1372,203 @@ export function App() {
             opticsHistory={opticsHistory}
           />
 
-          <nav className="bottom-dock" aria-label={text.hudAriaPrefix}>
+          {/* Floating 3-Control Diegetic Viewfinder Bar (Zero App-Tab Clutter) */}
+          <nav className="vf-controls" aria-label={text.hudAriaPrefix}>
+            <button
+              type="button"
+              className={`vf-pill ${menuOpen ? 'is-active' : ''}`}
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-expanded={menuOpen}
+              aria-label={text.menuBtn}
+            >
+              <Menu size={16} />
+              <span>{text.menuBtn}</span>
+              {(voiceEnabled || handEnabled || qrScanEnabled || exprEnabled) && (
+                <i className="vf-active-dot" aria-hidden="true" />
+              )}
+            </button>
+
             {stageMode === 'camera' ? (
               <button
                 type="button"
-                className="dock-btn dock-btn--primary"
+                className="vf-pill vf-pill--mode"
                 onClick={() => setOpticsMode((m) => !m)}
               >
-                {opticsMode ? <FileText size={17} /> : <Radio size={17} />}
+                {opticsMode ? <FileText size={15} /> : <Radio size={15} />}
                 <span>{opticsMode ? text.dockProfile : text.dockOptics}</span>
               </button>
             ) : (
-              <button type="button" className="dock-btn dock-btn--primary" onClick={handleReroll}>
-                <Dices size={17} />
+              <button type="button" className="vf-pill vf-pill--mode" onClick={handleReroll}>
+                <Dices size={15} />
                 <span>{text.dockReroll}</span>
               </button>
             )}
-            <button type="button" className="dock-btn" onClick={() => setActiveModal('roster')}>
-              <Users size={17} />
-              <span>{text.dockPresets}</span>
-            </button>
-            <button type="button" className="dock-btn" onClick={() => setActiveModal('quiz')}>
-              <ListChecks size={17} />
-              <span>{text.dockQuiz}</span>
-            </button>
-            <button type="button" className="dock-btn" onClick={() => setActiveModal('import')}>
-              <FileJson2 size={17} />
-              <span>{text.dockImport}</span>
-            </button>
+
             <button
               type="button"
-              className="dock-btn dock-btn--accent"
+              className="vf-shutter"
               onClick={() => void handleCaptureCard()}
+              aria-label={text.dockCapture}
+              title={text.dockCapture}
             >
-              <Camera size={17} />
-              <span>{text.dockCapture}</span>
+              <span className="vf-shutter-core">
+                <Camera size={16} />
+              </span>
             </button>
           </nav>
+
+          {/* Frosted Crystal Command Drawer (all sensors & tools neatly stowed) */}
+          {menuOpen && (
+            <div className="cmd-backdrop" onClick={() => setMenuOpen(false)}>
+              <div
+                className="cmd-drawer"
+                role="dialog"
+                aria-label={text.menuTitle}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="cmd-head">
+                  <span className="cmd-eyebrow">{text.menuTitle}</span>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => setMenuOpen(false)}
+                    aria-label={text.closeAria}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+
+                {stageMode === 'camera' && (
+                  <>
+                    <div className="cmd-section-label">{text.menuSensors}</div>
+                    <div className="cmd-grid">
+                      <button
+                        type="button"
+                        className={`cmd-tile ${meshEnabled ? 'is-cyan' : ''}`}
+                        onClick={() => setMeshEnabled((p) => !p)}
+                      >
+                        <ScanFace size={16} />
+                        <span>{meshEnabled && landmarkerStatus === 'loading' ? text.meshLoading : text.meshBtn}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`cmd-tile ${exprEnabled ? 'is-gold' : ''}`}
+                        onClick={() => setExprEnabled((p) => !p)}
+                      >
+                        <Smile size={16} />
+                        <span>{text.exprBtnOff}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`cmd-tile ${voiceEnabled ? 'is-gold' : ''}`}
+                        onClick={() => {
+                          if (!voiceEnabled && voiceCoachActive) setVoiceCoachActive(false);
+                          setVoiceEnabled((p) => !p);
+                        }}
+                      >
+                        {voiceEnabled ? <Mic size={16} /> : <MicOff size={16} />}
+                        <span>{voiceEnabled ? text.voiceListening : text.voiceBtn}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`cmd-tile ${handEnabled ? 'is-gold' : ''} ${handStatus === 'error' ? 'is-err' : ''}`}
+                        onClick={() => setHandEnabled((p) => !p)}
+                      >
+                        <Hand size={16} />
+                        <span>
+                          {handEnabled && handStatus === 'loading'
+                            ? text.handLoading
+                            : handEnabled && handHint
+                              ? `${text.handBtn} · ${handHint}`
+                              : text.handBtn}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`cmd-tile ${qrScanEnabled ? 'is-cyan' : ''}`}
+                        onClick={() => {
+                          setQrScanEnabled((p) => !p);
+                          setMenuOpen(false);
+                        }}
+                      >
+                        <QrCode size={16} />
+                        <span>{qrScanEnabled ? text.qrScanActive : text.qrScanBtn}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`cmd-tile ${mirrored ? 'is-cyan' : ''}`}
+                        onClick={() => setMirrored((m) => !m)}
+                      >
+                        <FlipHorizontal2 size={16} />
+                        <span>{text.mirrorShort}</span>
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                <div className="cmd-section-label">{text.menuTools}</div>
+                <div className="cmd-grid">
+                  <button
+                    type="button"
+                    className="cmd-tile"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setActiveModal('import');
+                    }}
+                  >
+                    <FileJson2 size={16} />
+                    <span>{text.dockImport}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="cmd-tile"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setActiveModal('roster');
+                    }}
+                  >
+                    <Users size={16} />
+                    <span>{text.dockPresets}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="cmd-tile"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setActiveModal('quiz');
+                    }}
+                  >
+                    <ListChecks size={16} />
+                    <span>{text.dockQuiz}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="cmd-tile"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      if (stageMode === 'photo') entryFileRef.current?.click();
+                      else handleEnterDemo();
+                    }}
+                  >
+                    <Sparkles size={16} />
+                    <span>{stageMode === 'photo' ? text.photoExitBtn : text.demoBtn}</span>
+                  </button>
+                  <button type="button" className="cmd-tile" onClick={handleToggleLocale}>
+                    <Globe size={16} />
+                    <span>{text.toggleLabel}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`cmd-tile ${sfxEnabled ? 'is-cyan' : ''}`}
+                    onClick={() => setSfxEnabled((s) => !s)}
+                  >
+                    {sfxEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+                    <span>{sfxEnabled ? 'SFX ON' : 'SFX OFF'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </>
       )}
 
